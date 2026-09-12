@@ -43,6 +43,13 @@ logs/
 # Crash reports
 aprism-crashes/
 
+# JVM fault artefacts (hs_err_pid*.log, replay_pid*.log) and core dumps:
+# produced by crashed JVMs during game/mod testing, never part of the source tree.
+hs_err_pid*.log
+replay_pid*.log
+*.hprof
+core.*
+
 # Local dependency staging (resolved at build time from ../Aprism)
 aprism-libs/
 

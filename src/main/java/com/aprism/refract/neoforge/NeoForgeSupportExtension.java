@@ -74,11 +74,23 @@ public final class NeoForgeSupportExtension implements IAprismExtension {
             Class.forName(
                     "com.aprism.refract.neoforge.mixin.ClientPacketListenerMixin",
                     false, NeoForgeSupportExtension.class.getClassLoader());
-            com.aprism.loader.AprismMixinBootstrap.offerMixinConfig(
-                    "neoforge-support.mixins.json");
-            context.getLogger().info(
-                    "NeoForge-Support world-join mixin registered"
-                            + " (ClientPacketListener -> LoggingIn)");
+            // Registered by default. -Daprism.worldJoinMixin=false is an
+            // escape hatch for isolating mixin-environment problems during
+            // diagnosis without rebuilding the extension.
+            boolean offerWorldJoinMixin =
+                    !"false".equalsIgnoreCase(
+                            System.getProperty("aprism.worldJoinMixin", "true"));
+            if (offerWorldJoinMixin) {
+                com.aprism.loader.AprismMixinBootstrap.offerMixinConfig(
+                        "neoforge-support.mixins.json");
+                context.getLogger().info(
+                        "NeoForge-Support world-join mixin registered"
+                                + " (ClientPacketListener -> LoggingIn)");
+            } else {
+                context.getLogger().info(
+                        "NeoForge-Support world-join mixin disabled by"
+                                + " -Daprism.worldJoinMixin=false");
+            }
         } catch (ClassNotFoundException absent) {
             context.getLogger().info(
                     "NeoForge-Support world-join mixin unavailable"
