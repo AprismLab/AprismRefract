@@ -93,6 +93,15 @@ Aprism 随后在模组发现阶段（phase 2）扫描该文件夹，把加载器
 为 Aprism 清单，并通过随本扩展交付的桥接器按该加载器自身的约定调用
 入口点。
 
+## Fabric 覆盖（v26.10-Alpha.1）
+
+Fabric-Support 扩展会在 `onInitialize` 中通过 `FabricCoverageBridge` 捕获
+Aprism 的实时对等服务：命令、按键映射、物品/方块/实体类型化注册表、
+共享事件总线、payload 通道与资源重载监听器。每次注册都返回
+`AdapterReport`（含接受 id 与稳定拒绝码 `CAPABILITY_UNAVAILABLE`、
+`SURFACE_CLOSED`、`DUPLICATE_ID`、`HOST_REJECTED`），注册窗口或宿主服务
+缺失时显式失败而非静默忽略。
+
 ## 构建与验证
 
 每个加载器分支都是独立的 Gradle 构建。在分支根目录：

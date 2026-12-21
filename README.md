@@ -94,6 +94,16 @@ Aprism then scans that folder during mod loading (phase 2), projects the
 loader's native manifest to an Aprism manifest, and invokes entrypoints
 through the loader's own convention via a bridge shipped with this extension.
 
+## Fabric coverage (v26.10-Alpha.1)
+
+The Fabric-Support extension now captures the live Aprism parity services in
+`FabricCoverageBridge` during `onInitialize`: commands, key mappings, typed
+item/block/entity registries, the shared event bus, payload channels, and
+resource-reload listeners. Each registration returns an `AdapterReport` with
+accepted ids and stable refusals (`CAPABILITY_UNAVAILABLE`, `SURFACE_CLOSED`,
+`DUPLICATE_ID`, `HOST_REJECTED`), so registration windows and missing host
+services fail closed instead of silently doing nothing.
+
 ## Build & verify
 
 Each loader branch is a self-contained Gradle build. From the branch root:

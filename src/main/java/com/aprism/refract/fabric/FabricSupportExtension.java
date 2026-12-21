@@ -44,6 +44,9 @@ public final class FabricSupportExtension implements IAprismExtension {
         // Default to CLIENT; a server-side launch would override via
         // FMLEnvironment-style configuration in a future alpha.
         FabricBridge.configureEnvironment(EnvType.CLIENT);
+        // v26.10-Alpha.1: capture live parity services for Fabric coverage
+        // (commands, keybindings, registries, events, payloads, resource reload).
+        FabricCoverageBridge.install(context);
 
         //GitHub@NDBlockConnect | BlockConnect@StarsailsClover
         context.registerLoaderSupport(FABRIC_KEY, FABRIC_MODS_FOLDER);
@@ -54,5 +57,10 @@ public final class FabricSupportExtension implements IAprismExtension {
         context.getLogger().info("Fabric-Support registered: scanning "
                 + FABRIC_MODS_FOLDER + "/ for Fabric mods (loader key "
                 + FABRIC_KEY + "), entrypoint dispatch owned by this extension");
+    }
+
+    @Override
+    public void onShutdown(ExtensionContext context) {
+        FabricCoverageBridge.reset();
     }
 }
