@@ -27,6 +27,13 @@ final class FabricBridge {
     }
 
     /**
+     * @return the active Fabric environment type
+     */
+    static EnvType environment() {
+        return AprismBridge.environmentType();
+    }
+
+    /**
      * Registers a discovered mod id with the Fabric Loader shim.
      *
      * @param id the mod id from the projected manifest

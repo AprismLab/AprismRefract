@@ -12,6 +12,7 @@ import com.aprism.api.imc.InterModComms;
 import com.aprism.loader.AprismContextImpl;
 import com.aprism.loader.LoadedModContainer;
 import com.aprism.loader.loaderext.LoaderEntrypointHandler;
+import net.fabricmc.api.EnvType;
 
 /**
  * The Fabric entrypoint-dispatch handler. Registered against loader key
@@ -103,6 +104,23 @@ public final class FabricEntrypointHandler implements LoaderEntrypointHandler {
         // Register the mod with the FabricLoader shim (v26.7-Alpha.3) so
         // FabricLoader.getInstance().isModLoaded(id) answers for genuine mods.
         FabricBridge.registerMod(container.getId());
+        // Fabric environment filtering: client-only entrypoints never run on
+        // a dedicated server (and vice versa), and a mod declaring a single
+        // side environment is skipped on the other side.
+        EnvType env = FabricBridge.environment();
+        if (phase == AprismPhase.CLIENT && env != EnvType.CLIENT) {
+            return;
+        }
+        if (phase == AprismPhase.SERVER && env != EnvType.SERVER) {
+            return;
+        }
+        String declaredEnv = container.getManifest().environment();
+        if ("client".equalsIgnoreCase(declaredEnv) && env == EnvType.SERVER) {
+            return;
+        }
+        if ("server".equalsIgnoreCase(declaredEnv) && env == EnvType.CLIENT) {
+            return;
+        }
         List<String> entrypoints = entrypointsFor(container, phase);
         if (entrypoints.isEmpty()) {
             return;

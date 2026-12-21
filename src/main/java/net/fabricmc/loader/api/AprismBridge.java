@@ -46,7 +46,7 @@ public final class AprismBridge {
 
     //GitHub@NDBlockConnect | BlockConnect@StarsailsClover
 
-    static EnvType environmentType() {
+    public static EnvType environmentType() {
         return envType;
     }
 

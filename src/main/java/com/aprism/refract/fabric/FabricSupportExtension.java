@@ -40,10 +40,11 @@ public final class FabricSupportExtension implements IAprismExtension {
 
     @Override
     public void onInitialize(ExtensionContext context) {
-        // Initialize the Fabric Loader shim environment (v26.7-Alpha.3).
-        // Default to CLIENT; a server-side launch would override via
-        // FMLEnvironment-style configuration in a future alpha.
-        FabricBridge.configureEnvironment(EnvType.CLIENT);
+        // Configure the environment from the launch side published by the Aprism
+        // runtime. Defaults to CLIENT for embedders/tests that do not set it.
+        String side = System.getProperty("aprism.side", "client");
+        FabricBridge.configureEnvironment(
+                "server".equalsIgnoreCase(side) ? EnvType.SERVER : EnvType.CLIENT);
         // v26.10-Alpha.1: capture live parity services for Fabric coverage
         // (commands, keybindings, registries, events, payloads, resource reload).
         FabricCoverageBridge.install(context);

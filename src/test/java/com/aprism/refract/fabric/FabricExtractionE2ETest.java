@@ -164,8 +164,24 @@ class FabricExtractionE2ETest {
         assertThat(FabricRecordingMod.getGlobalCalls()).containsExactly("client");
         FabricRecordingMod.resetGlobal();
 
+        // A dedicated-server environment must not run client entrypoints.
+        // The extension owns its copy of the shim classes inside the AEP
+        // classloader, so configure that loader's bridge instance.
+        ClassLoader aepLoader = LoaderEntrypointRegistry.get("Fa").getClass().getClassLoader();
+        Class<?> envType = Class.forName("net.fabricmc.api.EnvType", true, aepLoader);
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        Class<? extends Enum> envEnum = (Class<? extends Enum>) envType;
+        Object serverEnv = Enum.valueOf(envEnum, "SERVER");
+        Object clientEnv = Enum.valueOf(envEnum, "CLIENT");
+        java.lang.reflect.Method configure = Class.forName(
+                "net.fabricmc.loader.api.AprismBridge", true, aepLoader)
+                .getMethod("configure", envType);
+        configure.invoke(null, serverEnv);
+        runtime.invokeEntrypoints(AprismPhase.CLIENT);
+        assertThat(FabricRecordingMod.getGlobalCalls()).isEmpty();
         runtime.invokeEntrypoints(AprismPhase.SERVER);
         assertThat(FabricRecordingMod.getGlobalCalls()).containsExactly("server");
+        configure.invoke(null, clientEnv);
     }
 
     //GitHub@NDBlockConnect | BlockConnect@StarsailsClover
