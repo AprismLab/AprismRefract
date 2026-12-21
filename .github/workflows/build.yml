@@ -22,9 +22,10 @@ jobs:
         id: core
         shell: pwsh
         run: |
-          $match = Select-String -Path AprismRefract/build.gradle -Pattern "version\s*=\s*'([^']+)'" | Select-Object -First 1
-          if (-not $match -or -not $match.Match.Success) { throw "version not found in build.gradle" }
-          $ver = $match.Match.Groups[1].Value
+          $content = Get-Content -Raw -LiteralPath AprismRefract/build.gradle
+          $m = [regex]::Match($content, "version\s*=\s*'([^']+)'")
+          if (-not $m.Success) { throw "version not found in build.gradle" }
+          $ver = $m.Groups[1].Value
           $coreBranch = $ver -replace '-Alpha\..*$', ''
           "branch=$coreBranch" | Add-Content $env:GITHUB_OUTPUT
 
