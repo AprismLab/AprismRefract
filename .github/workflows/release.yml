@@ -175,7 +175,8 @@ jobs:
           # (docs/release-notes/<loader>/<tag>.md), keeping capability
           # boundaries and live evidence with the release.
           $loaderSlug = $loader.ToLowerInvariant()
-          $notesFile = "AprismRefract/docs/release-notes/$loaderSlug/$ver.md"
+          $versionOnly = $ver -replace '^[^/]+/', ''
+          $notesFile = "AprismRefract/docs/release-notes/$loaderSlug/$versionOnly.md"
           # Release channel per the versioning spec: Alpha tags publish as
           # Pre-Release; bare-number GA publishes as a full Release (and
           # becomes the repo's latest).
