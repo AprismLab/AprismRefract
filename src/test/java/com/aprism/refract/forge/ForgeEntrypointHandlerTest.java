@@ -7,11 +7,13 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -20,6 +22,9 @@ import com.aprism.api.AprismPhase;
 import com.aprism.loader.LoadedModContainer;
 import com.aprism.manifest.AprismManifest;
 import com.aprism.refract.forge.test.ForgeRecordingMod;
+
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.RegisterCommandsEvent;
 
 //GitHub@NDBlockConnect | BlockConnect@StarsailsClover
 /**
@@ -42,7 +47,13 @@ class ForgeEntrypointHandlerTest {
     @BeforeEach
     void setUp() {
         ForgeRecordingMod.resetGlobal();
+        MinecraftForge.setEventBus(null);
         handler = new ForgeEntrypointHandler();
+    }
+
+    @AfterEach
+    void tearDown() {
+        MinecraftForge.setEventBus(null);
     }
 
     //GitHub@NDBlockConnect | BlockConnect@StarsailsClover
@@ -68,6 +79,33 @@ class ForgeEntrypointHandlerTest {
         Object first = c.getInstance();
         handler.invoke(c, AprismPhase.INIT);
         assertThat(c.getInstance()).isSameAs(first);
+    }
+
+    @Test
+    void lifecycleEventsFireInForgeOrderIncludingCommandsAtSetup() throws IOException {
+        ForgeEventBus global = new ForgeEventBus();
+        List<String> globalEvents = new ArrayList<>();
+        global.addListener(RegisterCommandsEvent.class,
+                e -> globalEvents.add("RegisterCommandsEvent"));
+        MinecraftForge.setEventBus(global);
+
+        LoadedModContainer c = container(writeModJar("forgemod"), "forgemod");
+        handler.invoke(c, AprismPhase.INIT);
+        handler.invoke(c, AprismPhase.SETUP);
+        handler.invoke(c, AprismPhase.COMPLETE);
+        handler.invoke(c, AprismPhase.CLIENT);
+
+        ForgeRecordingMod mod = (ForgeRecordingMod) c.getInstance();
+        assertThat(mod.getEvents()).containsExactly(
+                "construct",
+                "RegisterEvent",
+                "FMLCommonSetupEvent",
+                "RegisterCommandsEvent",
+                "InterModEnqueueEvent",
+                "InterModProcessEvent",
+                "FMLClientSetupEvent",
+                "FMLLoadCompleteEvent");
+        assertThat(globalEvents).containsExactly("RegisterCommandsEvent");
     }
 
     @Test

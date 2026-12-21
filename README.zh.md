@@ -10,7 +10,7 @@ Minecraft 模加载器（Fabric、NeoForge、Forge、Quilt、LiteLoader）设计
 模组，并让它们协同工作。
 
 > 作者：BlockConnect@StarsailsClover | 许可证：Apache-2.0
-> [Aprism](https://github.com/NDBlockConnect/Aprism) 的配套仓库。
+> [Aprism](https://github.com/AprismLab/Aprism) 的配套仓库。
 
 ## 本仓库是什么
 
@@ -26,7 +26,7 @@ Aprism 仓库中。
 | `main` | 共享骨架、文档、扩展 SDK 规范 | - | - | 基础 |
 | `fabric` | Fabric | `Fa` | `fabric-mods/` | 已开发（自 Aprism 迁移） |
 | `neoforge` | NeoForge | `N` | `neoforge-mods/` | 已开发 |
-| `forge` | Forge | `Fo` | `forge-mods/` | 已开发 |
+| `forge` | Forge | `Fo` | `forge-mods/` | 已开发（v26.10-Alpha.2 完成 1.21.4 实机验证） |
 | `quilt` | Quilt | `Q` | `quilt-mods/` | 已开发 |
 | `liteloader` | LiteLoader | `L` | `liteloader-mods/` | 已开发 |
 
@@ -93,6 +93,54 @@ Aprism 随后在模组发现阶段（phase 2）扫描该文件夹，把加载器
 为 Aprism 清单，并通过随本扩展交付的桥接器按该加载器自身的约定调用
 入口点。
 
+## Forge 覆盖（v26.10-Alpha.2）
+
+Forge-Support 面向 Minecraft JE `1.21.4` 的 Forge `54.x`（已针对 Forge
+`1.21.4-54.1.6` 完成实机验证），提供以下 Forge 约定能力：
+
+- 从 `forge-mods/` 发现 `@Mod` 并支持 Forge 构造参数注入，自动注册 `@Mod`
+  入口类上的 `@SubscribeEvent` 方法。
+- FML 生命周期顺序：`RegisterEvent` -> `FMLCommonSetupEvent` ->
+  `RegisterCommandsEvent` -> `InterModEnqueueEvent` -> `InterModProcessEvent` ->
+  `FMLClientSetupEvent` -> `FMLLoadCompleteEvent`，并支持
+  `FMLCommonSetupEvent.enqueueWork`。
+- `ForgeEventBus` 支持优先级排序、取消与 `receiveCanceled`、布尔 `post`、
+  `unregister` 及注解驱动注册。
+- `DeferredRegister` / `RegistryObject` / `ForgeRegistries` / `RegisterEvent`
+  通过 `ForgeCoverageBridge` 桥接到 Aprism 的实时类型化物品、方块、实体注册表；
+  被宿主接受的内容会在冻结前绑定进 Minecraft 注册表。
+- `RegisterCommandsEvent` -> 宿主 `CommandRegistration`、payload 通道 ->
+  宿主 `NetworkRegistry`、资源重载 -> `ResourceReloadRegistry`，以及简化的
+  `ForgeConfigSpec` / `ModConfig` 持久化子系统。
+- 所有桥接注册都返回 `AdapterReport`；宿主服务缺失时 fail-closed
+  （`CAPABILITY_UNAVAILABLE`），窗口关闭与重复 ID 分别为 `SURFACE_CLOSED`、
+  `DUPLICATE_ID`。
+
+**实机证据（2026-12-21）：** 真实 Minecraft `1.21.4`（混淆客户端、
+Intermediary + 官方映射、`side=client`）加载 Alpha.2 `.aep` 与
+`forgelive-1.0.0` 探针，`phase=LOADED`、`okCount=2`、`failureCount=0`。
+日志记录从 `RegisterEvent` 到 `FMLLoadCompleteEvent` 的完整生命周期事件、
+延迟物品/方块句柄 present、宿主回读 `forgelive:probe_item`（maxStackSize 64）
+与 `forgelive:probe_block`（destroyTime 1.5、explosionResistance 6.0）、
+`Content binding: 2/2 unit(s) bound to the live registries`、事件总线取消传播、
+配置持久化、命令 `forgelivecmd` 被接受，以及进程内 payload 投递。单元/端到端
+测试共 24 项，0 跳过，0 失败。
+
+**能力边界（v26.10-Alpha.2）：** 本桥接是 Aprism 侧的 Forge 约定垫片与宿主
+一致性适配层，**不是** Forge 的二进制兼容实现，也不是完整 Forge 兼容声明。
+实机探针只使用垫片与 Aprism API（不引用官方 Minecraft 类），证明的是 Aprism
+Forge 约定与宿主通路，不是任意官方 Forge 二进制模组可直接运行。命令没有
+Brigadier 命令树，也未实机证明加入世界后的分发器绑定；payload 网络未实现
+Forge `SimpleChannel` / `RegisterPayloadHandlersEvent`，无传输时返回 `false`；
+配置是简化的 `path=value` 格式（不支持完整 TOML 注释往返、GUI 或同步）；
+`RegistryObject.get()` 返回垫片 supplier 值，不一定是真实 MC 实例；未实现
+`@Mod.EventBusSubscriber`。仅 1.21.4 / Forge 54.x 完成实机验证，`packageAllAeps`
+打包的旧 MC 变体仅作为打包目标，未实机验证。本次实机启动显式传入
+`side=client`。完整证据摘录与边界列表见
+[docs/release-notes/forge/v26.10-Alpha.2.zh.md](docs/release-notes/forge/v26.10-Alpha.2.zh.md)。
+
+<!-- GitHub@NDBlockConnect | BlockConnect@StarsailsClover -->
+
 ## 构建与验证
 
 每个加载器分支都是独立的 Gradle 构建。在分支根目录：
@@ -111,14 +159,14 @@ settings.gradle 中的 `pluginManagement.includeBuild`）。签名提交 +
 - 标签：加载器前缀，`<loader>/v26.9-Alpha.<n>`（正式次要版为
   `<loader>/v26.9`），SSH 签名。加载器前缀用于区分五个加载器分支上的
   同版本标签；版本号本身不加改变地沿用 Aprism 方案。例：
-  `forge/v26.9-Alpha.2`。当前版本线：`v26.9-Alpha 2`（五个签名
-  Pre-Release，共 32 个 `.aep` 变体）。
+  `forge/v26.9-Alpha.2`。当前 Forge 版本线：`v26.10-Alpha.2`（已签名
+  Pre-Release；上一版本线：`v26.9-Alpha 2`）。
 - 产物：`.aep`、`checksums.txt`（SHA-256）、cosign 无密钥签名
   （`.sig` + `.bundle`）、CycloneDX SBOM；Alpha 构建以 GitHub
   Pre-Release 发布，正式版以 GitHub Release 发布。
 - 下载后验证：先校验和匹配，再
   `cosign verify-blob <name>.aep --bundle <name>.aep.bundle
-  --certificate-identity-regexp https://github.com/NDBlockConnect/AprismRefract
+  --certificate-identity-regexp https://github.com/AprismLab/AprismRefract
   --certificate-oidc-issuer https://token.actions.githubusercontent.com`。
 
 <!-- GitHub@NDBlockConnect | BlockConnect@StarsailsClover -->
@@ -141,6 +189,6 @@ settings.gradle 中的 `pluginManagement.includeBuild`）。签名提交 +
   （规范分工）。
 - 版本对齐：AprismRefract `v26.<minor>-Alpha <n>` 构建时从同级 Aprism
   检出的 `gradle.properties` 动态解析 Aprism 核心对齐（动态对齐；当前
-  为 Aprism `v26.8-Alpha 8`，由 `aprismRange` `[26.0.0,28.0.0)` 覆盖）。
+  为 Aprism `v26.10-Alpha.1`，由 `aprismRange` `[26.0.0,28.0.0)` 覆盖）。
 
 <!-- GitHub@NDBlockConnect | BlockConnect@StarsailsClover -->

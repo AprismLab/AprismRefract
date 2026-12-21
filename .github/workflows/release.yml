@@ -44,11 +44,23 @@ jobs:
           path: AprismRefract
           ref: ${{ steps.resolve.outputs.tag }}
 
+      - name: Resolve sibling Aprism branch from extension version
+        id: core
+        shell: pwsh
+        run: |
+          $content = Get-Content -Raw -LiteralPath AprismRefract/build.gradle
+          $m = [regex]::Match($content, "version\s*=\s*'([^']+)'")
+          if (-not $m.Success) { throw "version not found in build.gradle" }
+          $ver = $m.Groups[1].Value
+          $coreBranch = $ver -replace '-Alpha\..*$', ''
+          "branch=$coreBranch" | Add-Content $env:GITHUB_OUTPUT
+
       - name: Checkout Aprism (sibling)
         uses: actions/checkout@v4
         with:
           repository: AprismLab/Aprism
           path: Aprism
+          ref: ${{ steps.core.outputs.branch }}
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -70,6 +82,14 @@ jobs:
       - name: Package all .aep variants
         working-directory: AprismRefract
         run: ./gradlew packageAllAeps --console=plain
+
+      - name: Verify the live-validated 1.21.4 variant was packaged
+        shell: pwsh
+        run: |
+          $aep = "AprismRefract/build/aprism/Forge-Support-A[26.0,28.0)-Fo[54.0.0,55.0.0)-JE-1.21.4.aep"
+          if (-not (Test-Path -LiteralPath $aep)) {
+            throw "missing default Forge 1.21.4 AEP: $aep"
+          }
 
       - name: Assemble artifacts
         shell: pwsh
@@ -151,12 +171,21 @@ jobs:
             --certificate-oidc-issuer https://token.actions.githubusercontent.com
           ``````
           "@
+          # Prefer the branch's bilingual release-note document when present
+          # (docs/release-notes/<loader>/<tag>.md), keeping capability
+          # boundaries and live evidence with the release.
+          $loaderSlug = $loader.ToLowerInvariant()
+          $notesFile = "AprismRefract/docs/release-notes/$loaderSlug/$ver.md"
           # Release channel per the versioning spec: Alpha tags publish as
           # Pre-Release; bare-number GA publishes as a full Release (and
           # becomes the repo's latest).
           $createArgs = @("release", "create", $ver, "dist/*",
-              "--title", $ver, "--notes", $notes,
-              "--repo", "AprismLab/AprismRefract")
+              "--title", $ver, "--repo", "AprismLab/AprismRefract")
+          if (Test-Path -LiteralPath $notesFile) {
+              $createArgs += @("--notes-file", $notesFile)
+          } else {
+              $createArgs += @("--notes", $notes)
+          }
           if ($ver -match "-Alpha") {
               $createArgs += "--prerelease"
           } else {

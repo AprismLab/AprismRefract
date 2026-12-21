@@ -51,7 +51,7 @@ class ForgeExtractionE2ETest {
     /** The Forge-Support .aep produced by this branch. */
     private static final Path REFRACT_AEP = Paths.get(
             "build", "aprism",
-            "Forge-Support-A[26.0,27.0)-Fo[54.0,55.0)-JE-26.2.aep");
+            "Forge-Support-A[26.0,28.0)-Fo[54.0.0,55.0.0)-JE-1.21.4.aep");
 
     private static final String MOD_CLASS =
             "com.aprism.refract.forge.test.ForgeRecordingMod";
@@ -84,7 +84,7 @@ class ForgeExtractionE2ETest {
         installAepAndMod();
 
         AprismRuntime runtime = AprismRuntime.instance();
-        runtime.initialize(null, "26.1.0", "JE", "26.2");
+        runtime.initialize(null, "26.1.0", "JE", "1.21.4");
         runtime.performLoad(gameRoot, gameRoot.resolve("aprism-extensions"));
 
         assertThat(runtime.getLoaderFolders()).containsEntry("Fo", "forge-mods");
@@ -121,7 +121,7 @@ class ForgeExtractionE2ETest {
         installAepAndMod();
 
         AprismRuntime runtime = AprismRuntime.instance();
-        runtime.initialize(null, "26.1.0", "JE", "26.2");
+        runtime.initialize(null, "26.1.0", "JE", "1.21.4");
         runtime.performLoad(gameRoot, gameRoot.resolve("aprism-extensions"));
 
         runtime.invokeEntrypoints(AprismPhase.PREINIT);

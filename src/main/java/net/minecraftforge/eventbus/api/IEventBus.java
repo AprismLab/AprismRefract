@@ -2,56 +2,99 @@ package net.minecraftforge.eventbus.api;
 
 import java.util.function.Consumer;
 
-//GitHub@NDBlockConnect | BlockConnect@StarsailsClover
+//GitHub@AprismLab | AprismLab@StarsailsClover
 /**
- * Forge API shim: the mod-scoped event bus injected into Forge mod
- * constructors. Bundled with the Forge-Support extension (.aep) so that
- * genuine Forge mods can be instantiated without the real Forge/FML runtime
- * on the classpath.
+ * Forge API shim: the event bus injected into Forge mod constructors and the
+ * global {@code MinecraftForge.EVENT_BUS}. Backed by {@code ForgeEventBus}.
  *
- * <p>Mirrors the minimal surface of {@code net.minecraftforge.eventbus.api.IEventBus}
- * that mods use during construction: registering event listeners. The branch
- * backs this shim with its own {@code ForgeEventBus}, so listeners registered
- * during mod construction are held by the branch extension.
+ * <p>v26.10-Alpha.2 aligns the surface with the common Forge listener forms:
+ * priority-aware {@code addListener} overloads, {@code @SubscribeEvent}
+ * registration by instance, {@code unregister}, and a boolean
+ * {@code post} returning whether the event ended canceled.
  *
- * <p>Extracted from the Aprism core ({@code aprism-loader-core}) in
- * v26.0-Alpha.2 per the loader-support extraction.
- *
- * @author BlockConnect@StarsailsClover
+ * @author AprismLab@StarsailsClover
  */
 public interface IEventBus {
 
     /**
-     * Registers an event listener for the given event type.
+     * Registers an event listener at NORMAL priority that does not receive
+     * canceled events.
      *
      * @param type     the event class
-     * @param consumer the listener invoked when an event of {@code type} is posted
+     * @param consumer the listener
      * @param <T>      the event type
      */
-    <T> void addListener(Class<T> type, Consumer<T> consumer);
-
-    //GitHub@NDBlockConnect | BlockConnect@StarsailsClover
+    default <T> void addListener(Class<T> type, Consumer<T> consumer) {
+        addListener(EventPriority.NORMAL, false, type, consumer);
+    }
 
     /**
-     * Registers a generic event listener.
+     * Registers an event listener at the given priority.
      *
-     * @param consumer the listener invoked for any posted event
+     * @param priority the listener priority
+     * @param type     the event class
+     * @param consumer the listener
+     * @param <T>      the event type
+     */
+    default <T> void addListener(EventPriority priority, Class<T> type,
+            Consumer<T> consumer) {
+        addListener(priority, false, type, consumer);
+    }
+
+    /**
+     * Registers an event listener with explicit receive-canceled state.
+     *
+     * @param receiveCanceled whether the listener is invoked after cancellation
+     * @param type            the event class
+     * @param consumer        the listener
+     * @param <T>             the event type
+     */
+    default <T> void addListener(boolean receiveCanceled, Class<T> type,
+            Consumer<T> consumer) {
+        addListener(EventPriority.NORMAL, receiveCanceled, type, consumer);
+    }
+
+    /**
+     * Registers an event listener with full options.
+     *
+     * @param priority        the listener priority
+     * @param receiveCanceled whether the listener is invoked after cancellation
+     * @param type            the event class
+     * @param consumer        the listener
+     * @param <T>             the event type
+     */
+    <T> void addListener(EventPriority priority, boolean receiveCanceled,
+            Class<T> type, Consumer<T> consumer);
+
+    //GitHub@AprismLab | AprismLab@StarsailsClover
+
+    /**
+     * Registers a generic event listener invoked for any posted event.
+     *
+     * @param consumer the listener
      */
     void addGenericListener(Consumer<Object> consumer);
 
     /**
-     * Posts an event to all registered listeners.
+     * Posts an event to all matching listeners in priority order.
      *
      * @param event the event instance
+     * @return true when the event ended canceled
      */
-    void post(Object event);
+    boolean post(Object event);
 
     /**
-     * Registers all {@code @SubscribeEvent}-annotated methods on the given
-     * target object as event listeners. The event type is inferred from each
-     * method's single parameter.
+     * Registers all {@code @SubscribeEvent}-annotated methods on the target.
      *
      * @param target the object whose annotated methods to register
      */
     void register(Object target);
+
+    /**
+     * Removes every listener previously registered by {@code register(target)}.
+     *
+     * @param target the object to unregister
+     */
+    default void unregister(Object target) {
+    }
 }

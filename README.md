@@ -5,7 +5,7 @@ designed for other Minecraft mod loaders (Fabric, NeoForge, Forge, Quilt,
 LiteLoader) and make them work together.
 
 > Author: BlockConnect@StarsailsClover | License: Apache-2.0
-> Companion repository of [Aprism](https://github.com/NDBlockConnect/Aprism).
+> Companion repository of [Aprism](https://github.com/AprismLab/Aprism).
 > 简体中文说明：[README.zh.md](README.zh.md)
 
 ## What this repository is
@@ -23,7 +23,7 @@ Aprism repository.
 | `main` | shared skeleton, docs, extension SDK conventions | - | - | foundation |
 | `fabric` | Fabric | `Fa` | `fabric-mods/` | developed (migrated from Aprism) |
 | `neoforge` | NeoForge | `N` | `neoforge-mods/` | developed |
-| `forge` | Forge | `Fo` | `forge-mods/` | developed |
+| `forge` | Forge | `Fo` | `forge-mods/` | developed (1.21.4 live-validated in v26.10-Alpha.2) |
 | `quilt` | Quilt | `Q` | `quilt-mods/` | developed |
 | `liteloader` | LiteLoader | `L` | `liteloader-mods/` | developed |
 
@@ -94,6 +94,60 @@ Aprism then scans that folder during mod loading (phase 2), projects the
 loader's native manifest to an Aprism manifest, and invokes entrypoints
 through the loader's own convention via a bridge shipped with this extension.
 
+## Forge coverage (v26.10-Alpha.2)
+
+Forge-Support targets Forge `54.x` on Minecraft JE `1.21.4` (live-validated
+against Forge `1.21.4-54.1.6`) and ships these Forge-convention capabilities:
+
+- `@Mod` discovery and constructor injection over `forge-mods/`, with
+  `@SubscribeEvent` methods on the `@Mod` entrypoint auto-registered.
+- FML lifecycle order: `RegisterEvent` -> `FMLCommonSetupEvent` ->
+  `RegisterCommandsEvent` -> `InterModEnqueueEvent` -> `InterModProcessEvent` ->
+  `FMLClientSetupEvent` -> `FMLLoadCompleteEvent`,
+  including `FMLCommonSetupEvent.enqueueWork`.
+- `ForgeEventBus` priority ordering, cancellation with `receiveCanceled`,
+  boolean `post`, `unregister`, and annotation-driven registration.
+- `DeferredRegister` / `RegistryObject` / `ForgeRegistries` / `RegisterEvent`
+  bridged through `ForgeCoverageBridge` into Aprism's live typed item, block,
+  and entity registries; accepted content binds into Minecraft's registries
+  before freeze.
+- `RegisterCommandsEvent` -> host `CommandRegistration`, payload channels ->
+  host `NetworkRegistry`, resource reload -> `ResourceReloadRegistry`, and a
+  simplified `ForgeConfigSpec` / `ModConfig` persistence subsystem.
+- Every bridge registration returns an `AdapterReport`; missing host services
+  fail closed (`CAPABILITY_UNAVAILABLE`), with `SURFACE_CLOSED` and
+  `DUPLICATE_ID` for closed windows and duplicate ids.
+
+**Live evidence (2026-12-21):** real Minecraft `1.21.4` (obfuscated client,
+Intermediary + official mappings, `side=client`) loaded the Alpha.2 `.aep` and
+the `forgelive-1.0.0` probe with `phase=LOADED`, `okCount=2`,
+`failureCount=0`. The log shows all lifecycle events through
+`FMLLoadCompleteEvent`, deferred item/block handles present, host readback of
+`forgelive:probe_item` (maxStackSize 64) and `forgelive:probe_block`
+(destroyTime 1.5, explosionResistance 6.0), `Content binding: 2/2 unit(s)
+bound to the live registries`, canceled event-bus propagation, config
+persistence, accepted command `forgelivecmd`, and in-process payload delivery.
+Unit/E2E suite: 24 tests, 0 skipped, 0 failures.
+
+**Capability boundary (v26.10-Alpha.2):** this bridge is an Aprism-side Forge
+convention shim and host-parity adapter, **not** a binary-compatible
+implementation of Forge and not a complete Forge compatibility claim. The live
+probe uses only the shim + Aprism API (no official Minecraft classes), so it
+proves the Aprism Forge convention/host path, not arbitrary official Forge
+binary mods. Commands have no Brigadier command tree or live world-join
+dispatcher binding; payload networking does not implement Forge
+`SimpleChannel` / `RegisterPayloadHandlersEvent` and returns `false` without a
+transport; config is a simplified `path=value` format (no full TOML comment
+round-trip, GUI, or sync); `RegistryObject.get()` returns the shim supplier
+value rather than necessarily a real MC instance; `@Mod.EventBusSubscriber` is
+not implemented. Only 1.21.4 / Forge 54.x is live-validated; the older MC
+variants packaged by `packageAllAeps` are packaging targets and unverified
+live. The live launch explicitly passed `side=client`. See
+[docs/release-notes/forge/v26.10-Alpha.2.md](docs/release-notes/forge/v26.10-Alpha.2.md)
+for the full evidence excerpts and boundary list.
+
+<!-- GitHub@NDBlockConnect | BlockConnect@StarsailsClover -->
+
 ## Build & verify
 
 Each loader branch is a self-contained Gradle build. From the branch root:
@@ -114,14 +168,14 @@ settings.gradle). Signed commits + signed tags are mandatory
   `<loader>/v26.9` for minor officials), SSH-signed. The loader prefix
   disambiguates same-version tags across the five loader branches; the version
   number itself mirrors the Aprism scheme unchanged. Example:
-  `forge/v26.9-Alpha.2`. Current line: `v26.9-Alpha 2` (five signed
-  Pre-Releases, 32 `.aep` variants total).
+  `forge/v26.9-Alpha.2`. Current Forge line: `v26.10-Alpha.2` (signed
+  Pre-Release; earlier line: `v26.9-Alpha 2`).
 - Artifacts: the `.aep`, `checksums.txt` (SHA-256), cosign keyless signature
   (`.sig` + `.bundle`), CycloneDX SBOM; published as GitHub Pre-Releases for
   Alpha builds and GitHub Releases for officials.
 - Verify after download: checksum match, then
   `cosign verify-blob <name>.aep --bundle <name>.aep.bundle
-  --certificate-identity-regexp https://github.com/NDBlockConnect/AprismRefract
+  --certificate-identity-regexp https://github.com/AprismLab/AprismRefract
   --certificate-oidc-issuer https://token.actions.githubusercontent.com`.
 
 ## Relationship to Aprism
@@ -141,7 +195,7 @@ settings.gradle). Signed commits + signed tags are mandatory
   for the normative split.
 - Version alignment: an AprismRefract `v26.<minor>-Alpha <n>` is built against
   the Aprism core alignment recorded in its `gradle.properties` at build time
-  (dynamic alignment; currently Aprism `v26.8-Alpha 8`, covered by
+  (dynamic alignment; currently Aprism `v26.10-Alpha.1`, covered by
   `aprismRange` `[26.0.0,28.0.0)`).
 
 <!-- GitHub@NDBlockConnect | BlockConnect@StarsailsClover -->

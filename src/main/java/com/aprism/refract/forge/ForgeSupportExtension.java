@@ -8,30 +8,22 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.LogicalSide;
 import net.minecraftforge.fml.loading.FMLEnvironment;
 
-//GitHub@NDBlockConnect | BlockConnect@StarsailsClover
+//GitHub@AprismLab | AprismLab@StarsailsClover
 /**
  * Forge-Support Aprism Extension entrypoint (loader-support, loader key
- * {@code Fo}). Registers the {@code forge-mods/} folder so that Aprism
- * scans it for genuine Forge mods, and registers the Forge entrypoint handler
+ * {@code Fo}). Registers the {@code forge-mods/} folder so that Aprism scans
+ * it for Forge-convention mods, and registers the Forge entrypoint handler
  * that owns Forge-convention dispatch.
  *
- * <p>This class is bundled in the Forge-Support {@code .aep} and its
- * {@link #onInitialize(ExtensionContext)} is invoked by the Aprism runtime
- * during phase 1 (before any mods are scanned). Since v26.0-Alpha.2 the Forge
- * translation layer ({@link ForgeEntrypointBridge} + {@link ForgeEventBus} +
- * the {@code net.minecraftforge.*} shims) lives on this branch — not in the
- * Aprism core — and is supplied to the runtime through the
- * {@code LoaderEntrypointHandler} SPI seam via
- * {@link ExtensionContext#registerEntrypointHandler}.
- *
- * <p>Since v26.7-Alpha.2 the extension also initializes the Forge environment
- * shims: {@link FMLEnvironment} (dist/side) and {@link MinecraftForge#EVENT_BUS}
- * (global event bus). This allows genuine Forge mods that query these static
- * fields during class loading to receive valid values instead of null.
+ * <p>v26.10-Alpha.2: initializes the side-aware Forge environment shims,
+ * installs {@link ForgeCoverageBridge} with the live host parity services
+ * (commands, typed item/block/entity registries, payload networking,
+ * resource reload) and wires the enhanced {@link ForgeEventBus} (priority,
+ * cancellation, unregister).
  *
  * <p>Per FACT.md 9.14 the loader key {@code Fo} is reserved for Forge.
  *
- * @author BlockConnect@StarsailsClover
+ * @author AprismLab@StarsailsClover
  */
 public final class ForgeSupportExtension implements IAprismExtension {
 
@@ -43,19 +35,30 @@ public final class ForgeSupportExtension implements IAprismExtension {
 
     @Override
     public void onInitialize(ExtensionContext context) {
-        // Initialize Forge environment shims (v26.7-Alpha.2).
-        FMLEnvironment.init(Dist.CLIENT, LogicalSide.CLIENT);
+        String side = System.getProperty("aprism.side", "client");
+        boolean server = "server".equalsIgnoreCase(side);
+        FMLEnvironment.init(server ? Dist.DEDICATED_SERVER : Dist.CLIENT,
+                server ? LogicalSide.SERVER : LogicalSide.CLIENT);
 
         // MinecraftForge.EVENT_BUS is the global game-level event bus.
         MinecraftForge.setEventBus(new ForgeEventBus());
 
-        //GitHub@NDBlockConnect | BlockConnect@StarsailsClover
+        // Capture live parity services before any mod constructor runs.
+        ForgeCoverageBridge.install(context);
+
+        //GitHub@AprismLab | AprismLab@StarsailsClover
         context.registerLoaderSupport(FORGE_KEY, FORGE_MODS_FOLDER);
         // Own the Forge entrypoint dispatch: the core delegates to this
         // handler for every mod discovered under loader key "Fo".
         context.registerEntrypointHandler(FORGE_KEY, new ForgeEntrypointHandler());
         context.getLogger().info("Forge-Support registered: scanning "
                 + FORGE_MODS_FOLDER + "/ for Forge mods (loader key "
-                + FORGE_KEY + "), entrypoint dispatch owned by this extension");
+                + FORGE_KEY + "), side=" + side
+                + ", live coverage services captured");
+    }
+
+    @Override
+    public void onShutdown(ExtensionContext context) {
+        ForgeCoverageBridge.reset();
     }
 }

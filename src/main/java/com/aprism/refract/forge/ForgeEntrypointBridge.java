@@ -16,37 +16,23 @@ import org.objectweb.asm.ClassVisitor;
 import org.objectweb.asm.Opcodes;
 
 import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.ModContainer;
+import net.minecraftforge.fml.ModLoadingContext;
 
-//GitHub@NDBlockConnect | BlockConnect@StarsailsClover
+//GitHub@AprismLab | AprismLab@StarsailsClover
 /**
  * Bridges Forge (legacy FML) loader conventions onto Aprism.
  *
- * <p>Extracted from the Aprism core ({@code aprism-loader-core}) in
- * v26.0-Alpha.2 per the loader-support extraction: the core ships only the
- * {@code LoaderEntrypointHandler} seam, and each loader's translation layer
- * (bridge + API shims) lives on its own AprismRefract branch so it can be
- * adapted to Forge versions independently of the Aprism core.
+ * <p>Discovery scans raw jar bytecode for runtime-visible
+ * {@code net.minecraftforge.fml.common.Mod} annotations whose value matches
+ * the mod id. Construction is initialization: the bridge prefers Forge's
+ * modern {@code (IEventBus, ModContainer)} constructor, then the classic
+ * {@code (IEventBus)} constructor, then the no-arg constructor. During
+ * construction it binds {@link ModLoadingContext} so legacy
+ * {@code FMLJavaModLoadingContext.get().getModEventBus()} calls return the
+ * injected mod bus.
  *
- * <p>Forge shares NeoForge's two fundamental characteristics:
- * <ul>
- *   <li>Entrypoints are NOT declared in the manifest. Instead, a mod's
- *       entrypoint is any class annotated with
- *       {@code net.minecraftforge.fml.common.Mod(@Mod)} whose annotation
- *       value matches a mod id in {@code META-INF/mods.toml}. Discovery
- *       scans the mod jar's bytecode.</li>
- *   <li>The entrypoint's constructor IS the initialization. Forge injects the
- *       mod-scoped {@code IEventBus} into the constructor; after construction
- *       everything is event-driven (there are no per-phase lifecycle
- *       methods).</li>
- * </ul>
- *
- * <p>{@link #findModClasses(Path, String)} scans a jar for Forge {@code @Mod}
- * classes via ASM (no class loading, so it is safe before the classloader is
- * populated). {@link #construct(Class, IEventBus)} instantiates a discovered
- * class, preferring a constructor that accepts an {@link IEventBus} and
- * falling back to the no-arg constructor.
- *
- * @author BlockConnect@StarsailsClover
+ * @author AprismLab@StarsailsClover
  */
 public final class ForgeEntrypointBridge {
 
@@ -56,18 +42,7 @@ public final class ForgeEntrypointBridge {
     private ForgeEntrypointBridge() {
     }
 
-    /**
-     * Scans a mod jar for classes annotated with Forge's {@code @Mod} whose
-     * annotation value matches the given mod id.
-     *
-     * <p>Uses ASM over raw bytecode so it works before the classloader knows
-     * about the jar. Every {@code .class} entry is visited; classes whose
-     * {@code @Mod.value()} equals {@code modId} are collected by binary name.
-     *
-     * @param jarFile the mod jar path
-     * @param modId   the mod id to match against {@code @Mod.value()}
-     * @return the binary names of matching Forge {@code @Mod} classes (may be empty)
-     */
+    /** Scans a mod jar for classes annotated with Forge's {@code @Mod}. */
     public static List<String> findModClasses(Path jarFile, String modId) {
         List<String> result = new ArrayList<>();
         try (FileSystem fs = FileSystems.newFileSystem(jarFile, (ClassLoader) null)) {
@@ -89,16 +64,8 @@ public final class ForgeEntrypointBridge {
         return result;
     }
 
-    //GitHub@NDBlockConnect | BlockConnect@StarsailsClover
+    //GitHub@AprismLab | AprismLab@StarsailsClover
 
-    /**
-     * Reads a single class file and returns its binary name if it carries a
-     * Forge {@code @Mod} annotation whose value matches {@code modId}.
-     *
-     * @param classFile the class file path (inside the jar filesystem)
-     * @param modId     the mod id to match
-     * @return the binary name, or {@code null} if not a matching Forge {@code @Mod} class
-     */
     private static String scanForMod(Path classFile, String modId) {
         try (InputStream in = Files.newInputStream(classFile)) {
             ClassReader reader = new ClassReader(in);
@@ -110,19 +77,38 @@ public final class ForgeEntrypointBridge {
         }
     }
 
-    //GitHub@NDBlockConnect | BlockConnect@StarsailsClover
+    //GitHub@AprismLab | AprismLab@StarsailsClover
 
     /**
-     * Instantiates a Forge entrypoint class, injecting the given event bus.
-     * Prefers a constructor accepting a single {@link IEventBus} argument; if
-     * absent, falls back to the no-arg constructor.
+     * Instantiates a Forge entrypoint class without a mod-id context.
      *
      * @param clazz    the Forge {@code @Mod} entrypoint class
      * @param eventBus the mod-scoped event bus to inject
      * @return the constructed mod instance
      */
     public static Object construct(Class<?> clazz, IEventBus eventBus) {
+        return construct(clazz, eventBus, null);
+    }
+
+    /**
+     * Instantiates a Forge entrypoint class with a bound loading context.
+     *
+     * @param clazz    the Forge {@code @Mod} entrypoint class
+     * @param eventBus the mod-scoped event bus to inject
+     * @param modId    the owning mod id (may be null for direct tests)
+     * @return the constructed mod instance
+     */
+    public static Object construct(Class<?> clazz, IEventBus eventBus, String modId) {
+        ModContainer container = new ModContainer(modId);
+        ModLoadingContext.enter(container, eventBus);
         try {
+            try {
+                var ctor = clazz.getDeclaredConstructor(IEventBus.class, ModContainer.class);
+                ctor.setAccessible(true);
+                return ctor.newInstance(eventBus, container);
+            } catch (NoSuchMethodException ignored) {
+                // fall through to classic constructors
+            }
             try {
                 var ctor = clazz.getDeclaredConstructor(IEventBus.class);
                 ctor.setAccessible(true);
@@ -136,15 +122,13 @@ public final class ForgeEntrypointBridge {
             Throwable cause = e.getCause() != null ? e.getCause() : e;
             throw new RuntimeException("Failed to construct Forge entrypoint "
                     + clazz.getName(), cause);
+        } finally {
+            ModLoadingContext.exit();
         }
     }
 
-    //GitHub@NDBlockConnect | BlockConnect@StarsailsClover
+    //GitHub@AprismLab | AprismLab@StarsailsClover
 
-    /**
-     * ASM visitor that detects a runtime-visible Forge {@code @Mod} annotation
-     * and captures its {@code value()} element.
-     */
     private static final class ModAnnotationFinder extends ClassVisitor {
         private final String modId;
         String className;

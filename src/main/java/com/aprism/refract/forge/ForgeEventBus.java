@@ -2,94 +2,175 @@ package com.aprism.refract.forge;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
+import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
+import java.util.Objects;
 import java.util.function.Consumer;
 
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.ICancellableEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
-//GitHub@NDBlockConnect | BlockConnect@StarsailsClover
+//GitHub@AprismLab | AprismLab@StarsailsClover
 /**
- * Implementation of the Forge {@link IEventBus} shim bundled on this branch.
- * Injected into Forge mod constructors so genuine mods can register event
- * listeners without the real Forge/FML runtime.
+ * Forge event bus shim (v26.10-Alpha.2).
  *
- * <p>Extracted from the Aprism core in v26.0-Alpha.2 per the loader-support
- * extraction. Listeners are keyed by their declared event class. Posting an
- * event dispatches it to every listener whose registered type is assignable
- * from the event's runtime class, mirroring Forge's bus semantics closely
- * enough for construction-time registration patterns.
+ * <p>Semantics implemented here:
+ * <ul>
+ *   <li>listeners run HIGHEST → HIGH → NORMAL → LOW → LOWEST; within one
+ *       priority they run in registration order;</li>
+ *   <li>a canceled event skips every subsequent listener that does not opt in
+ *       with {@code receiveCanceled = true};</li>
+ *   <li>{@code post} returns whether the event ended canceled;</li>
+ *   <li>{@code unregister(target)} removes listeners owned by that target;</li>
+ *   <li>listener methods are scanned across the target's class hierarchy.</li>
+ * </ul>
  *
- * <p>Since v26.7-Alpha.2 the bus also supports {@link #register(Object)}:
- * scanning an object for {@code @SubscribeEvent}-annotated methods and
- * registering them as listeners. The event type is inferred from each
- * method's single parameter.
+ * <p>This is an Aprism-side event bus with Forge-compatible ordering and
+ * cancellation semantics; it is not a byte-for-byte copy of Forge EventBus 6
+ * (generic events, class-redefinition caching and mod-file discovery are not
+ * implemented).
  *
- * @author BlockConnect@StarsailsClover
+ * @author AprismLab@StarsailsClover
  */
 public final class ForgeEventBus implements IEventBus {
 
-    private final Map<Class<?>, List<Consumer<Object>>> listeners = new LinkedHashMap<>();
+    private static final class Entry {
+        final Class<?> type;
+        final Consumer<Object> consumer;
+        final EventPriority priority;
+        final boolean receiveCanceled;
+        final Object owner;
+
+        Entry(Class<?> type, Consumer<Object> consumer, EventPriority priority,
+                boolean receiveCanceled, Object owner) {
+            this.type = type;
+            this.consumer = consumer;
+            this.priority = priority == null ? EventPriority.NORMAL : priority;
+            this.receiveCanceled = receiveCanceled;
+            this.owner = owner;
+        }
+    }
+
+    private final Object lock = new Object();
+    private final List<Entry> listeners = new ArrayList<>();
+
+    @Override
+    public <T> void addListener(Class<T> type, Consumer<T> consumer) {
+        addListener(EventPriority.NORMAL, false, type, consumer);
+    }
+
+    @Override
+    public <T> void addListener(EventPriority priority, Class<T> type,
+            Consumer<T> consumer) {
+        addListener(priority, false, type, consumer);
+    }
+
+    @Override
+    public <T> void addListener(boolean receiveCanceled, Class<T> type,
+            Consumer<T> consumer) {
+        addListener(EventPriority.NORMAL, receiveCanceled, type, consumer);
+    }
 
     @Override
     @SuppressWarnings("unchecked")
-    public <T> void addListener(Class<T> type, Consumer<T> consumer) {
-        listeners.computeIfAbsent(type, k -> new ArrayList<>())
-                .add((Consumer<Object>) consumer);
+    public <T> void addListener(EventPriority priority, boolean receiveCanceled,
+            Class<T> type, Consumer<T> consumer) {
+        Objects.requireNonNull(type, "type");
+        Objects.requireNonNull(consumer, "consumer");
+        synchronized (lock) {
+            listeners.add(new Entry(type, (Consumer<Object>) consumer, priority,
+                    receiveCanceled, null));
+        }
     }
 
     @Override
     public void addGenericListener(Consumer<Object> consumer) {
-        listeners.computeIfAbsent(Object.class, k -> new ArrayList<>())
-                .add(consumer);
+        addListener(EventPriority.NORMAL, false, Object.class, consumer);
     }
 
     @Override
-    public void post(Object event) {
-        if (event == null) {
-            return;
+    public boolean post(Object event) {
+        Objects.requireNonNull(event, "event");
+        List<Entry> snapshot;
+        synchronized (lock) {
+            snapshot = new ArrayList<>(listeners);
         }
-        for (Map.Entry<Class<?>, List<Consumer<Object>>> entry : listeners.entrySet()) {
-            if (entry.getKey().isInstance(event)) {
-                for (Consumer<Object> listener : entry.getValue()) {
-                    listener.accept(event);
-                }
+        // List.sort is stable: equal priorities keep registration order.
+        snapshot.sort(Comparator.comparingInt(e -> e.priority.ordinal()));
+        for (Entry entry : snapshot) {
+            if (!entry.type.isInstance(event)) {
+                continue;
             }
+            if (isCanceled(event) && !entry.receiveCanceled) {
+                continue;
+            }
+            entry.consumer.accept(event);
         }
+        return isCanceled(event);
+    }
+
+    private static boolean isCanceled(Object event) {
+        if (event instanceof ICancellableEvent cancellable) {
+            return cancellable.isCanceled();
+        }
+        return false;
     }
 
     @Override
     public void register(Object target) {
-        if (target == null) {
-            return;
-        }
+        Objects.requireNonNull(target, "target");
         Class<?> clazz = target.getClass();
-        for (Method method : clazz.getDeclaredMethods()) {
-            if (!method.isAnnotationPresent(SubscribeEvent.class)) {
-                continue;
-            }
-            Class<?>[] params = method.getParameterTypes();
-            if (params.length != 1) {
-                continue;
-            }
-            Class<?> eventType = params[0];
-            method.setAccessible(true);
-            Consumer<Object> wrapper = event -> {
-                try {
-                    method.invoke(target, event);
-                } catch (ReflectiveOperationException e) {
-                    Throwable cause = e.getCause() != null ? e.getCause() : e;
-                    throw new RuntimeException("@SubscribeEvent method "
-                            + method.getName() + " on " + clazz.getName()
-                            + " threw during event dispatch", cause);
+        for (Class<?> current = clazz; current != null && current != Object.class;
+                current = current.getSuperclass()) {
+            for (Method method : current.getDeclaredMethods()) {
+                SubscribeEvent annotation = method.getAnnotation(SubscribeEvent.class);
+                if (annotation == null) {
+                    continue;
                 }
-            };
-            listeners.computeIfAbsent(eventType, k -> new ArrayList<>())
-                    .add(wrapper);
+                Class<?>[] params = method.getParameterTypes();
+                if (params.length != 1) {
+                    continue;
+                }
+                if (!method.trySetAccessible()) {
+                    method.setAccessible(true);
+                }
+                Class<?> eventType = params[0];
+                Consumer<Object> wrapper = event -> {
+                    try {
+                        method.invoke(target, event);
+                    } catch (ReflectiveOperationException e) {
+                        Throwable cause = e.getCause() != null ? e.getCause() : e;
+                        throw new RuntimeException("@SubscribeEvent method "
+                                + method.getName() + " on " + clazz.getName()
+                                + " threw during event dispatch", cause);
+                    }
+                };
+                synchronized (lock) {
+                    listeners.add(new Entry(eventType, wrapper, annotation.priority(),
+                            annotation.receiveCanceled(), target));
+                }
+            }
         }
     }
 
-    //GitHub@NDBlockConnect | BlockConnect@StarsailsClover
+    @Override
+    public void unregister(Object target) {
+        if (target == null) {
+            return;
+        }
+        synchronized (lock) {
+            listeners.removeIf(entry -> entry.owner == target);
+        }
+    }
+
+    /**
+     * @return number of currently registered listeners (diagnostics/tests)
+     */
+    public int listenerCount() {
+        synchronized (lock) {
+            return listeners.size();
+        }
+    }
 }
