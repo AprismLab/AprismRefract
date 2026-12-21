@@ -41,10 +41,12 @@ Rules:
 
 Mirrors the Aprism scheme (FACT.md section 5 of the Aprism repository):
 
-- Format: `v<Year>.<minor>[-Alpha <n>]`; `v26` = the 2026 line with ten
-  minors `v26.0`-`v26.9`; Alpha 1-Alpha 9 per minor as GitHub Pre-Releases;
-  bare number = minor official (GitHub Release); annual edition `v26.2026`
-  each December.
+- Format: `v<Year>.<minor>[-Alpha <n>]`; `v26` = the 2026 line. Minor numbers
+  are monotonic non-negative integers with no upper cap: after `v26.9` the line
+  continues with `v26.10`, `v26.11`, ... when needed (overflow past 9 is
+  expected for a large project); Alpha 1-Alpha 9 per minor as GitHub
+  Pre-Releases; bare number = minor official (GitHub Release); annual edition
+  `v26.2026` each December over the latest GA minor at that cut.
 - Alpha notation: docs and display use the spaced form (`v26.9-Alpha 2`).
   The dotted form (`v26.9-Alpha.2`) is reserved for contexts where spaces
   are invalid: release tags, artifact filenames, CLI arguments. Manifest
