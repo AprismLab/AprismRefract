@@ -104,6 +104,16 @@ accepted ids and stable refusals (`CAPABILITY_UNAVAILABLE`, `SURFACE_CLOSED`,
 `DUPLICATE_ID`, `HOST_REJECTED`), so registration windows and missing host
 services fail closed instead of silently doing nothing.
 
+**Capability boundary (v26.10-Alpha.1):** this bridge is an Aprism-side
+adapter seam, not a binary-compatible implementation of
+`net.fabricmc.fabric.api.*`. Live Minecraft 26.2 / Fabric Loader 0.19.3
+evidence covers object-form main/client entrypoints, runtime acceptance of
+command and key-binding registrations, runtime event/payload/reload delivery,
+and item/block binding into the real `BuiltInRegistries`. World-join
+Brigadier dispatcher binding, real Minecraft `KeyMapping` registration,
+Fabric Networking handshakes, and entity/block rendering are not yet
+live-proven; see the core `v26.10-Alpha.1` release notes for the exact list.
+
 ## Build & verify
 
 Each loader branch is a self-contained Gradle build. From the branch root:
@@ -124,8 +134,9 @@ settings.gradle). Signed commits + signed tags are mandatory
   `<loader>/v26.9` for minor officials), SSH-signed. The loader prefix
   disambiguates same-version tags across the five loader branches; the version
   number itself mirrors the Aprism scheme unchanged. Example:
-  `forge/v26.9-Alpha.2`. Current line: `v26.9-Alpha 2` (five signed
-  Pre-Releases, 32 `.aep` variants total).
+  `forge/v26.9-Alpha.2`. Current Fabric line: `v26.10-Alpha.1` (signed
+  Pre-Release; earlier line: `v26.9-Alpha 2`, five signed Pre-Releases,
+  32 `.aep` variants total).
 - Artifacts: the `.aep`, `checksums.txt` (SHA-256), cosign keyless signature
   (`.sig` + `.bundle`), CycloneDX SBOM; published as GitHub Pre-Releases for
   Alpha builds and GitHub Releases for officials.

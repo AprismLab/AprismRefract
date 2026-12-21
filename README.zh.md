@@ -102,6 +102,14 @@ Aprism 的实时对等服务：命令、按键映射、物品/方块/实体类�
 `SURFACE_CLOSED`、`DUPLICATE_ID`、`HOST_REJECTED`），注册窗口或宿主服务
 缺失时显式失败而非静默忽略。
 
+**能力边界（v26.10-Alpha.1）：** 该桥接器是 Aprism 侧的一致性适配接缝，
+不是 `net.fabricmc.fabric.api.*` 的二进制兼容实现。Minecraft 26.2 /
+Fabric Loader 0.19.3 实机证据覆盖对象形式 main/client entrypoint、
+命令与按键注册的运行时接受、运行时事件/payload/重载回调投递，以及物品/方块
+绑定到真实 `BuiltInRegistries`。进入世界后的 Brigadier dispatcher 绑定、
+真实 Minecraft `KeyMapping` 注册、Fabric Networking 握手，以及实体/方块
+渲染尚未实机证明；精确范围见核心 `v26.10-Alpha.1` 发布说明。
+
 ## 构建与验证
 
 每个加载器分支都是独立的 Gradle 构建。在分支根目录：
@@ -120,8 +128,9 @@ settings.gradle 中的 `pluginManagement.includeBuild`）。签名提交 +
 - 标签：加载器前缀，`<loader>/v26.9-Alpha.<n>`（正式次要版为
   `<loader>/v26.9`），SSH 签名。加载器前缀用于区分五个加载器分支上的
   同版本标签；版本号本身不加改变地沿用 Aprism 方案。例：
-  `forge/v26.9-Alpha.2`。当前版本线：`v26.9-Alpha 2`（五个签名
-  Pre-Release，共 32 个 `.aep` 变体）。
+  `forge/v26.9-Alpha.2`。当前 Fabric 版本线：`v26.10-Alpha.1`（已签名
+  Pre-Release；上一版本线：`v26.9-Alpha 2`，五个签名 Pre-Release，
+  共 32 个 `.aep` 变体）。
 - 产物：`.aep`、`checksums.txt`（SHA-256）、cosign 无密钥签名
   （`.sig` + `.bundle`）、CycloneDX SBOM；Alpha 构建以 GitHub
   Pre-Release 发布，正式版以 GitHub Release 发布。
