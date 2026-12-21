@@ -47,10 +47,32 @@ import com.aprism.refract.fabric.test.FabricRecordingMod;
  */
 class FabricExtractionE2ETest {
 
-    /** The Fabric-Support .aep produced by this branch. */
-    private static final Path REFRACT_AEP = Paths.get(
-            "build", "aprism",
-            "Fabric-Support-A[26.0,27.0)-Fa[0.16,0.17)-JE-26.2.aep");
+    /**
+     * Resolves the newest built Fabric-Support MC 26.2 .aep for this branch,
+     * independent of the manifest loaderRange embedded in its filename.
+     *
+     * @return the artifact path, or null when absent
+     */
+    static Path resolveRefractAep() {
+        Path dir = Paths.get("build", "aprism");
+        if (!Files.isDirectory(dir)) {
+            return null;
+        }
+        try (var stream = Files.list(dir)) {
+            return stream
+                    .filter(Files::isRegularFile)
+                    .filter(p -> {
+                        String name = p.getFileName().toString();
+                        return name.startsWith("Fabric-Support-")
+                                && name.endsWith("-JE-26.2.aep");
+                    })
+                    .sorted()
+                    .findFirst()
+                    .orElse(null);
+        } catch (IOException e) {
+            return null;
+        }
+    }
 
     private static final String FABRIC_MOD_CLASS =
             "com.aprism.refract.fabric.test.FabricRecordingMod";
@@ -62,7 +84,7 @@ class FabricExtractionE2ETest {
      * @return whether the built artifact exists (enables the test)
      */
     static boolean refractAepPresent() {
-        return Files.isRegularFile(REFRACT_AEP);
+        return resolveRefractAep() != null;
     }
 
     //GitHub@NDBlockConnect | BlockConnect@StarsailsClover
@@ -83,7 +105,9 @@ class FabricExtractionE2ETest {
         // Install this branch's built Fabric-Support.aep
         Path extDir = gameRoot.resolve("aprism-extensions");
         Files.createDirectories(extDir);
-        Files.copy(REFRACT_AEP, extDir.resolve("Fabric-Support.aep"),
+        Path aep = resolveRefractAep();
+        assertThat(aep).as("built Fabric-Support .aep").isNotNull();
+        Files.copy(aep, extDir.resolve("Fabric-Support.aep"),
                 StandardCopyOption.REPLACE_EXISTING);
 
         // A genuine Fabric-style mod in fabric-mods/
@@ -122,7 +146,9 @@ class FabricExtractionE2ETest {
     void extractedHandlerBridgesClientAndServerPhases() throws Exception {
         Path extDir = gameRoot.resolve("aprism-extensions");
         Files.createDirectories(extDir);
-        Files.copy(REFRACT_AEP, extDir.resolve("Fabric-Support.aep"),
+        Path aep = resolveRefractAep();
+        assertThat(aep).as("built Fabric-Support .aep").isNotNull();
+        Files.copy(aep, extDir.resolve("Fabric-Support.aep"),
                 StandardCopyOption.REPLACE_EXISTING);
         writeFabricModJar(gameRoot.resolve("fabric-mods/fabricmod.jar"), "fabricmod");
 

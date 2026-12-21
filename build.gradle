@@ -29,7 +29,7 @@ repositories {
 }
 
 group = 'com.aprism.refract'
-version = 'v26.9-Alpha.2'
+version = 'v26.10-Alpha.1'
 
 //GitHub@NDBlockConnect | BlockConnect@StarsailsClover
 
@@ -96,9 +96,9 @@ aprismPackaging {
 // Each variant produces a separate .aep with a precise mcVersion and loaderRange.
 // Fabric supports MC 1.14+ only; the variants below cover the Aprism target line.
 def fabricVariants = [
-    [mcVersion: '26.1.2',   loaderRange: '[0.16.0,0.20.0)', mcLabel: '26.1.2'],
-    [mcVersion: '1.21.10',  loaderRange: '[0.16.0,0.20.0)', mcLabel: '1.21.10'],
-    [mcVersion: '1.21.4',   loaderRange: '[0.16.0,0.20.0)', mcLabel: '1.21.4'],
+    [mcVersion: '26.1.2',   loaderRange: '[0.16.0,0.21.0)', mcLabel: '26.1.2'],
+    [mcVersion: '1.21.10',  loaderRange: '[0.16.0,0.21.0)', mcLabel: '1.21.10'],
+    [mcVersion: '1.21.4',   loaderRange: '[0.16.0,0.21.0)', mcLabel: '1.21.4'],
     [mcVersion: '1.20.6',   loaderRange: '[0.15.0,0.16.0)', mcLabel: '1.20.6'],
     [mcVersion: '1.20.1',   loaderRange: '[0.15.0,0.16.0)', mcLabel: '1.20.1'],
     [mcVersion: '1.16.5',   loaderRange: '[0.14.0,0.15.0)', mcLabel: '1.16.5'],
@@ -124,7 +124,7 @@ packageAep {
     dependsOn jar
     inputJars = files(jar.archiveFile)
     manifestFile = file('aprism.extension.json')
-    outputFile = file("build/aprism/Fabric-Support-A[26.0,28.0)-Fa[0.16.0,0.20.0)-JE-26.2.aep")
+    outputFile = file("build/aprism/Fabric-Support-A[26.0,28.0)-Fa[0.16.0,0.21.0)-JE-26.2.aep")
 }
 
 //GitHub@NDBlockConnect | BlockConnect@StarsailsClover
@@ -144,7 +144,7 @@ fabricVariants.each { variant ->
             genDir.mkdirs()
             genManifest.text = """{
   "extensionId": "fabric-support",
-  "version": "26.9.0-alpha.2",
+  "version": "26.10.0-alpha.1",
   "type": "loader-support",
   "aprismRange": "[26.0.0,28.0.0)",
   "loaderKey": "Fa",
