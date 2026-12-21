@@ -186,26 +186,34 @@ public final class FabricEntrypointHandler implements LoaderEntrypointHandler {
      * @return the declared entrypoint class names (may be empty)
      */
     private static List<String> entrypointsFor(LoadedModContainer container, AprismPhase phase) {
+        String key = entrypointKeyFor(phase);
+        if (key == null) {
+            return List.of();
+        }
         var entrypoints = container.getManifest().entrypoints();
         if (entrypoints == null) {
             return List.of();
         }
-        return entrypoints.getOrDefault(entrypointKeyFor(phase), List.of());
+        return entrypoints.getOrDefault(key, List.of());
     }
 
     /**
-     * Maps a lifecycle phase to the Fabric entrypoint key, matching the core
-     * convention ({@code main} for PREINIT/INIT/SETUP/COMPLETE, {@code client}
-     * for CLIENT, {@code server} for SERVER).
+     * Maps a lifecycle phase to the Fabric entrypoint key. Fabric only has
+     * one initialization point per side: INIT owns {@code main}, CLIENT owns
+     * {@code client}, SERVER owns {@code server}. Aprism's extra phases
+     * (PREINIT/SETUP/COMPLETE) have no Fabric counterpart and must not even
+     * instantiate entrypoint classes (a live 26.2 run caught spurious
+     * constructor calls).
      *
      * @param phase the lifecycle phase
-     * @return the entrypoint key
+     * @return the entrypoint key, or {@code null} when Fabric has no dispatch
      */
     private static String entrypointKeyFor(AprismPhase phase) {
         return switch (phase) {
-            case PREINIT, INIT, SETUP, COMPLETE -> "main";
+            case INIT -> "main";
             case CLIENT -> "client";
             case SERVER -> "server";
+            case PREINIT, SETUP, COMPLETE -> null;
         };
     }
 

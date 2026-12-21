@@ -93,6 +93,9 @@ class FabricEntrypointHandlerTest {
         handler.invoke(c, AprismPhase.SETUP);
         handler.invoke(c, AprismPhase.COMPLETE);
         assertThat(FabricRecordingMod.getGlobalCalls()).isEmpty();
+        assertThat(FabricRecordingMod.constructorCount())
+                .as("non-Fabric phases must not construct entrypoints")
+                .isZero();
     }
 
     @Test

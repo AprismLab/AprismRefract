@@ -3,6 +3,7 @@ package com.aprism.refract.fabric.test;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.api.DedicatedServerModInitializer;
@@ -21,12 +22,22 @@ public final class FabricRecordingMod implements ModInitializer, ClientModInitia
         DedicatedServerModInitializer {
 
     private static final List<String> GLOBAL_CALLS = Collections.synchronizedList(new ArrayList<>());
+    private static final AtomicInteger CONSTRUCTORS = new AtomicInteger();
+
+    public FabricRecordingMod() {
+        CONSTRUCTORS.incrementAndGet();
+    }
 
     /**
      * Resets the global call log.
      */
     public static void resetGlobal() {
         GLOBAL_CALLS.clear();
+        CONSTRUCTORS.set(0);
+    }
+
+    public static int constructorCount() {
+        return CONSTRUCTORS.get();
     }
 
     /**
