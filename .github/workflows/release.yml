@@ -33,10 +33,13 @@ jobs:
         shell: pwsh
         run: |
           if ("${{ github.event_name }}" -eq "workflow_dispatch") {
-            "tag=${{ inputs.release_tag }}" | Add-Content $env:GITHUB_OUTPUT
+            $tag = "${{ inputs.release_tag }}"
           } else {
-            "tag=${{ github.ref_name }}" | Add-Content $env:GITHUB_OUTPUT
+            $tag = "${{ github.ref_name }}"
           }
+          $coreRef = $tag -replace '^[^/]+/', ''
+          "tag=$tag" | Add-Content $env:GITHUB_OUTPUT
+          "aprism_ref=$coreRef" | Add-Content $env:GITHUB_OUTPUT
 
       - name: Checkout AprismRefract at the release tag
         uses: actions/checkout@v4
@@ -49,6 +52,7 @@ jobs:
         with:
           repository: AprismLab/Aprism
           path: Aprism
+          ref: ${{ steps.resolve.outputs.aprism_ref }}
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4

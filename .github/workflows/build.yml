@@ -18,11 +18,22 @@ jobs:
         with:
           path: AprismRefract
 
+      - name: Resolve sibling Aprism branch from extension version
+        id: core
+        shell: pwsh
+        run: |
+          $match = Select-String -Path AprismRefract/build.gradle -Pattern "version\s*=\s*'([^']+)'" | Select-Object -First 1
+          if (-not $match -or -not $match.Match.Success) { throw "version not found in build.gradle" }
+          $ver = $match.Match.Groups[1].Value
+          $coreBranch = $ver -replace '-Alpha\..*$', ''
+          "branch=$coreBranch" | Add-Content $env:GITHUB_OUTPUT
+
       - name: Checkout Aprism (sibling)
         uses: actions/checkout@v4
         with:
           repository: AprismLab/Aprism
           path: Aprism
+          ref: ${{ steps.core.outputs.branch }}
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
