@@ -31,8 +31,18 @@ repositories {
     mavenCentral()
 }
 
+configurations {
+    // Typetools resolves the event type of official Forge
+    // addListener(Consumer) lambdas/method references. It is bundled into
+    // the extension jar (18 KB, Apache-2.0) because Aprism does not ship
+    // Forge's eventbus/typetools runtime.
+    bundled {
+        transitive = false
+    }
+}
+
 group = 'com.aprism.refract'
-version = 'v26.10-Alpha.2'
+version = 'v26.10-Alpha.3'
 
 //GitHub@NDBlockConnect | BlockConnect@StarsailsClover
 
@@ -66,6 +76,13 @@ dependencies {
     // against it at runtime. The test suite adds the real dependency below.
     compileOnly 'org.ow2.asm:asm:9.9'
 
+    // Official Forge IEventBus.addListener(Consumer) resolves the listener's
+    // event class via typetools; it is compiled into and bundled in the
+    // extension jar so real official-Forge-compiled mods work at runtime.
+    compileOnly 'net.jodah:typetools:0.6.3'
+    bundled 'net.jodah:typetools:0.6.3'
+    testImplementation 'net.jodah:typetools:0.6.3'
+
     // Branch-local test suite: runs the real Aprism runtime against the
     // built .aep so this branch verifies its own extraction end to end
     // without requiring any change in the Aprism repository.
@@ -85,6 +102,19 @@ jar {
     manifest {
         attributes 'Implementation-Title': 'AprismRefract Forge-Support',
                    'Implementation-Version': project.version
+    }
+    // Bundle the small typetools runtime used by official Consumer-listener
+    // resolution. Exclude signatures/manifests so the extension jar stays a
+    // single unsigned jar.
+    from {
+        configurations.bundled.collect { zipTree(it) }
+    } {
+        exclude 'META-INF/MANIFEST.MF'
+        exclude 'META-INF/*.SF'
+        exclude 'META-INF/*.DSA'
+        exclude 'META-INF/*.RSA'
+        exclude 'META-INF/**/module-info.class'
+        exclude 'module-info.class'
     }
 }
 
@@ -161,7 +191,7 @@ forgeVariants.each { variant ->
             genDir.mkdirs()
             genManifest.text = """{
   "extensionId": "forge-support",
-  "version": "26.10.0-alpha.2",
+  "version": "26.10.0-alpha.3",
   "type": "loader-support",
   "aprismRange": "[26.0.0,28.0.0)",
   "loaderKey": "Fo",

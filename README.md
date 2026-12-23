@@ -23,7 +23,7 @@ Aprism repository.
 | `main` | shared skeleton, docs, extension SDK conventions | - | - | foundation |
 | `fabric` | Fabric | `Fa` | `fabric-mods/` | developed (migrated from Aprism) |
 | `neoforge` | NeoForge | `N` | `neoforge-mods/` | developed |
-| `forge` | Forge | `Fo` | `forge-mods/` | developed (1.21.4 live-validated in v26.10-Alpha.2) |
+| `forge` | Forge | `Fo` | `forge-mods/` | developed (1.21.4 live-validated with official Forge binary probe in v26.10-Alpha.3) |
 | `quilt` | Quilt | `Q` | `quilt-mods/` | developed |
 | `liteloader` | LiteLoader | `L` | `liteloader-mods/` | developed |
 
@@ -94,17 +94,29 @@ Aprism then scans that folder during mod loading (phase 2), projects the
 loader's native manifest to an Aprism manifest, and invokes entrypoints
 through the loader's own convention via a bridge shipped with this extension.
 
-## Forge coverage (v26.10-Alpha.2)
+## Forge coverage (v26.10-Alpha.3)
 
 Forge-Support targets Forge `54.x` on Minecraft JE `1.21.4` (live-validated
-against Forge `1.21.4-54.1.6`) and ships these Forge-convention capabilities:
+against Forge `1.21.4-54.1.6`) and ships these capabilities:
 
-- `@Mod` discovery and constructor injection over `forge-mods/`, with
-  `@SubscribeEvent` methods on the `@Mod` entrypoint auto-registered.
-- FML lifecycle order: `RegisterEvent` -> `FMLCommonSetupEvent` ->
-  `RegisterCommandsEvent` -> `InterModEnqueueEvent` -> `InterModProcessEvent` ->
-  `FMLClientSetupEvent` -> `FMLLoadCompleteEvent`,
-  including `FMLCommonSetupEvent.enqueueWork`.
+- **Official Forge binary surface (new in Alpha.3):** constructor injection
+  for the official `(FMLJavaModLoadingContext)` form (`FMLJavaModLoadingContext`
+  extends `ModLoadingContext`); EventBus 6.2.33 `IEventBus` descriptors
+  (`addListener(Consumer)` / `(EventPriority, Consumer)` /
+  `(EventPriority, boolean, Consumer)` /
+  `(EventPriority, boolean, Class, Consumer)`, `addGenericListener`,
+  `post(Event)`, `post(Event, IEventBusInvokeDispatcher)`, `fire`,
+  `start`/`shutdown`), with typetools `0.6.3` (bundled, Apache-2.0) resolving
+  event types from method references; official lifecycle hierarchy
+  (`ModLifecycleEvent` -> `ParallelDispatchEvent` -> setup events) with
+  `enqueueWork` returning `CompletableFuture`; `Event.getPhase()/setPhase()/
+  cancel()` and `EventPriority.MONITOR`; idempotent `register(target)`.
+- **Forge-convention shim coverage (Alpha.2, preserved):** `@Mod` discovery
+  with legacy `(IEventBus, ModContainer)` / `(IEventBus)` / no-arg
+  constructors, `@SubscribeEvent` auto-registration, lifecycle order
+  `RegisterEvent` -> `FMLCommonSetupEvent` -> `RegisterCommandsEvent` ->
+  `InterModEnqueueEvent` -> `InterModProcessEvent` -> `FMLClientSetupEvent` ->
+  `FMLLoadCompleteEvent`.
 - `ForgeEventBus` priority ordering, cancellation with `receiveCanceled`,
   boolean `post`, `unregister`, and annotation-driven registration.
 - `DeferredRegister` / `RegistryObject` / `ForgeRegistries` / `RegisterEvent`
@@ -118,33 +130,42 @@ against Forge `1.21.4-54.1.6`) and ships these Forge-convention capabilities:
   fail closed (`CAPABILITY_UNAVAILABLE`), with `SURFACE_CLOSED` and
   `DUPLICATE_ID` for closed windows and duplicate ids.
 
-**Live evidence (2026-12-21):** real Minecraft `1.21.4` (obfuscated client,
-Intermediary + official mappings, `side=client`) loaded the Alpha.2 `.aep` and
-the `forgelive-1.0.0` probe with `phase=LOADED`, `okCount=2`,
-`failureCount=0`. The log shows all lifecycle events through
-`FMLLoadCompleteEvent`, deferred item/block handles present, host readback of
-`forgelive:probe_item` (maxStackSize 64) and `forgelive:probe_block`
-(destroyTime 1.5, explosionResistance 6.0), `Content binding: 2/2 unit(s)
-bound to the live registries`, canceled event-bus propagation, config
-persistence, accepted command `forgelivecmd`, and in-process payload delivery.
-Unit/E2E suite: 24 tests, 0 skipped, 0 failures.
+**Live evidence (2026-12-23):** real Minecraft `1.21.4` (obfuscated client,
+Intermediary + official mappings, `side=client`) loaded the Alpha.3 `.aep`,
+`officialforge-1.0.0.jar` (compiled **only** against official Forge 54.1.6
+universal/FML/eventbus jars — no Aprism shim or Minecraft classes on its
+compile classpath) and the recompiled Alpha.2 shim probe `forgelive-1.0.0.jar`
+together: `phase=LOADED`, `okCount=3`, `failureCount=0`, `Loaded 3, failed 0`.
+The official probe logs `ctor param=FMLJavaModLoadingContext`, global
+`ProbeEvent` Consumer listener, `post-custom-event done`, `HIGH`/`NORMAL`/
+`LOW` setup phases, `enqueueWork ran` + `futureDone=true`, and
+`@SubscribeEvent FMLCommonSetupEvent count=1`; the shim probe still logs every
+lifecycle marker, `Content binding: 2/2 unit(s) bound to the live registries`,
+config persistence, accepted command `forgelivecmd`, and in-process payload
+delivery. The same official jar on Alpha.2 failed during INIT with
+`Failed to construct Forge entrypoint officialforge.OfficialForgeMod`, which
+Alpha.3 fixes. Unit/E2E suite: 31 tests, 0 skipped, 0 failures.
 
-**Capability boundary (v26.10-Alpha.2):** this bridge is an Aprism-side Forge
-convention shim and host-parity adapter, **not** a binary-compatible
-implementation of Forge and not a complete Forge compatibility claim. The live
-probe uses only the shim + Aprism API (no official Minecraft classes), so it
-proves the Aprism Forge convention/host path, not arbitrary official Forge
-binary mods. Commands have no Brigadier command tree or live world-join
-dispatcher binding; payload networking does not implement Forge
-`SimpleChannel` / `RegisterPayloadHandlersEvent` and returns `false` without a
-transport; config is a simplified `path=value` format (no full TOML comment
-round-trip, GUI, or sync); `RegistryObject.get()` returns the shim supplier
-value rather than necessarily a real MC instance; `@Mod.EventBusSubscriber` is
-not implemented. Only 1.21.4 / Forge 54.x is live-validated; the older MC
-variants packaged by `packageAllAeps` are packaging targets and unverified
-live. The live launch explicitly passed `side=client`. See
-[docs/release-notes/forge/v26.10-Alpha.2.md](docs/release-notes/forge/v26.10-Alpha.2.md)
-for the full evidence excerpts and boundary list.
+**Capability boundary (v26.10-Alpha.3):** this is the first cut of genuine
+official Forge binary compatibility for the verified lifecycle/event-bus
+surface, **not** arbitrary official Forge mod compatibility. The official
+probe uses no Minecraft classes, no mapped/SRG members, and no official
+`DeferredRegister` / `RegistryObject` / `SimpleChannel` / night-config
+`ForgeConfigSpec`; those remain Alpha.2 source-compatible shims, not binary
+implementations. `enqueueWork` runs synchronously with a completed future;
+`addGenericListener` payload filtering is coarse; the
+`post(Event, IEventBusInvokeDispatcher)` dispatcher is ignored; commands have
+no Brigadier tree or live world-join dispatcher binding; payload networking
+does not implement Forge `SimpleChannel` / `RegisterPayloadHandlersEvent` and
+returns `false` without a transport; config is a simplified `path=value`
+format; `RegistryObject.get()` returns the shim supplier value rather than
+necessarily a real MC instance; `@Mod.EventBusSubscriber` is not implemented.
+`aprism-status.json` reflects discovery/load only — handler INIT failures are
+logged with stack traces but do not mutate status. Only 1.21.4 / Forge 54.x is
+live-validated; older MC variants packaged by `packageAllAeps` are packaging
+targets and unverified live. The live launch explicitly passed `side=client`.
+See [docs/release-notes/forge/v26.10-Alpha.3.md](docs/release-notes/forge/v26.10-Alpha.3.md)
+for full evidence excerpts and boundaries.
 
 <!-- GitHub@NDBlockConnect | BlockConnect@StarsailsClover -->
 
@@ -168,7 +189,7 @@ settings.gradle). Signed commits + signed tags are mandatory
   `<loader>/v26.9` for minor officials), SSH-signed. The loader prefix
   disambiguates same-version tags across the five loader branches; the version
   number itself mirrors the Aprism scheme unchanged. Example:
-  `forge/v26.9-Alpha.2`. Current Forge line: `v26.10-Alpha.2` (signed
+  `forge/v26.9-Alpha.2`. Current Forge line: `v26.10-Alpha.3` (signed
   Pre-Release; earlier line: `v26.9-Alpha 2`).
 - Artifacts: the `.aep`, `checksums.txt` (SHA-256), cosign keyless signature
   (`.sig` + `.bundle`), CycloneDX SBOM; published as GitHub Pre-Releases for

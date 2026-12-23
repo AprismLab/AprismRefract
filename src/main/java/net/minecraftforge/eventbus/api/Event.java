@@ -25,6 +25,7 @@ public class Event implements ICancellableEvent {
     private boolean canceled;
     private Result result = Result.DEFAULT;
     private boolean hasResult;
+    private EventPriority phase;
 
     /**
      * Marks whether this event can be canceled.
@@ -84,5 +85,31 @@ public class Event implements ICancellableEvent {
      */
     public void setResult(Result result) {
         this.result = result == null ? Result.DEFAULT : result;
+    }
+
+    /**
+     * Cancels this event (same as {@code setCanceled(true)}).
+     */
+    public void cancel() {
+        setCanceled(true);
+    }
+
+    /**
+     * Returns the Forge dispatch phase of this event. The bus sets it to the
+     * priority of the listener currently being invoked.
+     *
+     * @return current dispatch phase, or null before dispatch started
+     */
+    public EventPriority getPhase() {
+        return phase;
+    }
+
+    /**
+     * Sets the Forge dispatch phase (priority) of this event.
+     *
+     * @param phase new dispatch phase
+     */
+    public void setPhase(EventPriority phase) {
+        this.phase = phase;
     }
 }

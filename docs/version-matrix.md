@@ -49,7 +49,7 @@ supported by NeoForge; use Forge for those versions.
 
 | MC Version | Forge Loader Range | .aep Artifact |
 |---|---|---|
-| 1.21.4 | [54.0.0, 55.0.0) | `Forge-Support-A[26.0,28.0)-Fo[54.0.0,55.0.0)-JE-1.21.4.aep` — **live-validated in v26.10-Alpha.2 (Forge 1.21.4-54.1.6)** |
+| 1.21.4 | [54.0.0, 55.0.0) | `Forge-Support-A[26.0,28.0)-Fo[54.0.0,55.0.0)-JE-1.21.4.aep` — **live-validated in v26.10-Alpha.3 (official Forge binary probe; Forge 1.21.4-54.1.6)** |
 | 1.20.1 | [47.0.0, 48.0.0) | `Forge-Support-A[26.0,28.0)-Fo[47.0.0,48.0.0)-JE-1.20.1.aep` — packaging target, unverified live |
 | 1.16.5 | [36.0.0, 37.0.0) | `Forge-Support-A[26.0,28.0)-Fo[36.0.0,37.0.0)-JE-1.16.5.aep` — packaging target, unverified live |
 | 1.12.2 | [14.23.0, 14.24.0) | `Forge-Support-A[26.0,28.0)-Fo[14.23.0,14.24.0)-JE-1.12.2.aep` — packaging target, unverified live |
@@ -58,9 +58,10 @@ supported by NeoForge; use Forge for those versions.
 | 1.8.9 | [11.15.0, 11.16.0) | `Forge-Support-A[26.0,28.0)-Fo[11.15.0,11.16.0)-JE-1.8.9.aep` — packaging target, unverified live |
 
 Note: Forge has no official builds for MC 26.x (NeoForge forked at 1.20.1);
-MC 26.x users should prefer NeoForge. In v26.10-Alpha.2 only JE 1.21.4 with
-Forge 54.x is live-validated; the older rows above are packaging targets and
-are not claimed as live-verified.
+MC 26.x users should prefer NeoForge. In v26.10-Alpha.3 only JE 1.21.4 with
+Forge 54.x is live-validated (including the official Forge binary lifecycle/
+event-bus probe); the older rows above are packaging targets and are not
+claimed as live-verified.
 
 ## Quilt (loader key `Q`)
 
@@ -97,7 +98,7 @@ LiteLoader supports MC 1.7.10 through 1.12.2 only. It does not support MC
 | 26.2 | Yes | Yes | No | Yes | No |
 | 26.1.2 | Yes | Yes | No | Yes | No |
 | 1.21.10 | Yes | Yes | No | Yes | No |
-| 1.21.4 | Yes | Yes | Yes (live in Alpha.2) | Yes | No |
+| 1.21.4 | Yes | Yes | Yes (live in Alpha.3) | Yes | No |
 | 1.20.6 | Yes | Yes | No | Yes | No |
 | 1.20.1 | Yes | Yes | (packaging) | Yes | No |
 | 1.16.5 | Yes | No | (packaging) | Yes | No |

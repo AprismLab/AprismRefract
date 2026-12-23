@@ -15,8 +15,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import com.aprism.refract.forge.test.ForgeRecordingMod;
+import com.aprism.refract.forge.test.OfficialStyleRecordingMod;
 
 import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 
 //GitHub@NDBlockConnect | BlockConnect@StarsailsClover
 /**
@@ -56,6 +58,27 @@ class ForgeEntrypointBridgeTest {
         assertThat(instance).isNotNull();
         Object injected = instance.getClass().getDeclaredMethod("getInjectedBus").invoke(instance);
         assertThat(injected).isSameAs(bus);
+    }
+
+    @Test
+    void constructsOfficialStyleContextModAndResolvesConsumerListeners() throws Exception {
+        Class<?> clazz = OfficialStyleRecordingMod.class;
+        ForgeEventBus bus = new ForgeEventBus();
+        Object instance = ForgeEntrypointBridge.construct(clazz, bus, "officialstyle");
+        assertThat(instance).isInstanceOf(OfficialStyleRecordingMod.class);
+        OfficialStyleRecordingMod mod = (OfficialStyleRecordingMod) instance;
+        assertThat(mod.getInjectedBus()).isSameAs(bus);
+        assertThat(mod.isLegacyContextMatches()).isTrue();
+
+        // The handler performs this after construction; @SubscribeEvent methods
+        // on the @Mod instance must run alongside official Consumer listeners.
+        bus.register(instance);
+        bus.post(new FMLCommonSetupEvent());
+
+        assertThat(mod.isConsumerRan()).isTrue();
+        assertThat(mod.isAnnotatedRan()).isTrue();
+        assertThat(mod.isEnqueueRan()).isTrue();
+        assertThat(mod.getPhaseSeen()).isEqualTo("NORMAL");
     }
 
     @Test

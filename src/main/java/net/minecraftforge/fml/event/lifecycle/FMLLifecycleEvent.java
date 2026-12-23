@@ -1,26 +1,23 @@
 package net.minecraftforge.fml.event.lifecycle;
 
-import net.minecraftforge.eventbus.api.Event;
+import net.minecraftforge.fml.ModContainer;
+import net.minecraftforge.fml.ModLoadingStage;
 
 //GitHub@AprismLab | AprismLab@StarsailsClover
 /**
- * Forge API shim: base class for mod lifecycle events. Lifecycle events
- * are fired through the mod-scoped {@code IEventBus} during the Aprism
- * lifecycle phases. {@link #enqueueWork(Runnable)} runs work immediately on
- * the current thread; Forge's parallel dispatch executor is not replicated.
+ * Forge API shim (v26.10-Alpha.2 heritage, aligned in v26.10-Alpha.3):
+ * convenience subtype of {@link ParallelDispatchEvent}. Work enqueued through
+ * {@link ParallelDispatchEvent#enqueueWork(Runnable)} executes synchronously.
  *
  * @author AprismLab@StarsailsClover
  */
-public abstract class FMLLifecycleEvent extends Event {
+public class FMLLifecycleEvent extends ParallelDispatchEvent {
 
-    /**
-     * Runs lifecycle work. Under this shim the work executes synchronously.
-     *
-     * @param work the work to run
-     */
-    public void enqueueWork(Runnable work) {
-        if (work != null) {
-            work.run();
-        }
+    public FMLLifecycleEvent() {
+        this(null, ModLoadingStage.COMMON_SETUP);
+    }
+
+    public FMLLifecycleEvent(ModContainer container, ModLoadingStage stage) {
+        super(container, stage);
     }
 }

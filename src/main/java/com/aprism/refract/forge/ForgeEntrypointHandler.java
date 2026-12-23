@@ -3,6 +3,7 @@ package com.aprism.refract.forge;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import com.aprism.api.AprismPhase;
@@ -11,6 +12,7 @@ import com.aprism.loader.loaderext.LoaderEntrypointHandler;
 
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
@@ -123,8 +125,8 @@ public final class ForgeEntrypointHandler implements LoaderEntrypointHandler {
                 throw new RuntimeException("Failed to load Forge entrypoint for "
                         + container.getId(), e);
             } catch (RuntimeException e) {
-                LOG.warning("Forge mod " + container.getId()
-                        + " failed to construct during INIT: " + e);
+                LOG.log(Level.WARNING, "Forge mod " + container.getId()
+                        + " failed to construct during INIT", e);
             }
         } else {
             fireLifecycleEvent(container, new FMLCommonSetupEvent());
@@ -142,7 +144,7 @@ public final class ForgeEntrypointHandler implements LoaderEntrypointHandler {
         }
     }
 
-    private void fireLifecycleEvent(LoadedModContainer container, Object event) {
+    private void fireLifecycleEvent(LoadedModContainer container, Event event) {
         if (container.getInstance() == null) {
             return;
         }

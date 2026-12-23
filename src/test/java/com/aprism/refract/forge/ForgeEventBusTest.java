@@ -100,10 +100,47 @@ class ForgeEventBusTest {
     }
 
     @Test
+    void officialConsumerOverloadsResolveEventTypeAndTrackPhase() {
+        ForgeEventBus bus = new ForgeEventBus();
+        officialSeen.clear();
+        bus.addListener(this::onConsumerDefault);
+        bus.addListener(EventPriority.LOWEST, ProbeEvent.class,
+                e -> officialSeen.add("lowest:" + e.getPhase()));
+        bus.addListener(EventPriority.MONITOR, this::onConsumerMonitor);
+
+        assertFalse(bus.post(new ProbeEvent()));
+        assertEquals(List.of("consumer-default:NORMAL", "lowest:LOWEST",
+                "monitor:MONITOR"), officialSeen);
+    }
+
+    @Test
+    void officialConsumerReceiveCanceledOverloadRunsOnCanceledEvent() {
+        ForgeEventBus bus = new ForgeEventBus();
+        officialSeen.clear();
+        bus.addListener(EventPriority.HIGHEST, ProbeEvent.class, e -> e.setCanceled(true));
+        bus.addListener(EventPriority.LOW, true, this::onConsumerMonitor);
+
+        assertTrue(bus.post(new ProbeEvent()));
+        assertEquals(List.of("monitor:LOW"), officialSeen);
+    }
+
+    private final List<String> officialSeen = new ArrayList<>();
+
+    private void onConsumerDefault(ProbeEvent event) {
+        officialSeen.add("consumer-default:" + event.getPhase());
+    }
+
+    private void onConsumerMonitor(ProbeEvent event) {
+        officialSeen.add("monitor:" + event.getPhase());
+    }
+
+    @Test
     void annotationRegistrationAndUnregisterWork() {
         ForgeEventBus bus = new ForgeEventBus();
         AnnotationListener listener = new AnnotationListener();
         bus.register(listener);
+        bus.register(listener);
+        assertEquals(3, bus.listenerCount());
         bus.post(new ProbeEvent());
         assertEquals(List.of("highest", "normal", "lowest"), listener.seen);
 

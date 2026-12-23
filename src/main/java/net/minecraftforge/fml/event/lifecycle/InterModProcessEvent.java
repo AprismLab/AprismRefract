@@ -1,11 +1,21 @@
 package net.minecraftforge.fml.event.lifecycle;
 
-//GitHub@NDBlockConnect | BlockConnect@StarsailsClover
+import net.minecraftforge.fml.ModContainer;
+import net.minecraftforge.fml.ModLoadingStage;
+
+//GitHub@AprismLab | AprismLab@StarsailsClover
 /**
- * Forge API shim: fired when mods should process inter-mod messages
- * received from other mods.
+ * Forge API shim: fired when mods process inter-mod communication.
  *
- * @author BlockConnect@StarsailsClover
+ * @author AprismLab@StarsailsClover
  */
-public final class InterModProcessEvent extends FMLLifecycleEvent {
+public class InterModProcessEvent extends FMLLifecycleEvent {
+
+    public InterModProcessEvent() {
+        super(null, ModLoadingStage.PROCESS_IMC);
+    }
+
+    public InterModProcessEvent(ModContainer container, ModLoadingStage stage) {
+        super(container, stage);
+    }
 }

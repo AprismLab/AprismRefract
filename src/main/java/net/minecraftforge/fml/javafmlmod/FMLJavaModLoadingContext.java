@@ -1,28 +1,36 @@
 package net.minecraftforge.fml.javafmlmod;
 
 import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.ModContainer;
 import net.minecraftforge.fml.ModLoadingContext;
 
 //GitHub@AprismLab | AprismLab@StarsailsClover
 /**
- * Legacy Java FML context shim (v26.10-Alpha.2). Mods that still call
- * {@code FMLJavaModLoadingContext.get().getModEventBus()} in their
- * constructor receive the mod-scoped bus injected by the bridge.
+ * Java FML loading-context shim (v26.10-Alpha.3). Forge 1.21.4 injects this
+ * exact type into mod constructors, and legacy no-arg mods call
+ * {@code FMLJavaModLoadingContext.get().getModEventBus()}. The bridge pushes
+ * an instance bound to the mod-scoped bus for the constructor duration and
+ * passes it to official {@code (FMLJavaModLoadingContext)} constructors.
  *
  * @author AprismLab@StarsailsClover
  */
-public final class FMLJavaModLoadingContext {
+public class FMLJavaModLoadingContext extends ModLoadingContext {
 
-    private FMLJavaModLoadingContext() {
+    public FMLJavaModLoadingContext(ModContainer container, IEventBus modEventBus) {
+        super(container, modEventBus);
     }
 
     public static FMLJavaModLoadingContext get() {
-        // Ensures a mod construction context is active.
-        ModLoadingContext.get();
-        return new FMLJavaModLoadingContext();
+        ModLoadingContext context = ModLoadingContext.get();
+        if (context instanceof FMLJavaModLoadingContext javaContext) {
+            return javaContext;
+        }
+        return new FMLJavaModLoadingContext(context.getActiveContainer(),
+                context.getModEventBus());
     }
 
+    @Override
     public IEventBus getModEventBus() {
-        return ModLoadingContext.get().getModEventBus();
+        return super.getModEventBus();
     }
 }

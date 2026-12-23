@@ -18,6 +18,7 @@ import org.objectweb.asm.Opcodes;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.ModContainer;
 import net.minecraftforge.fml.ModLoadingContext;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 
 //GitHub@AprismLab | AprismLab@StarsailsClover
 /**
@@ -25,10 +26,12 @@ import net.minecraftforge.fml.ModLoadingContext;
  *
  * <p>Discovery scans raw jar bytecode for runtime-visible
  * {@code net.minecraftforge.fml.common.Mod} annotations whose value matches
- * the mod id. Construction is initialization: the bridge prefers Forge's
- * modern {@code (IEventBus, ModContainer)} constructor, then the classic
- * {@code (IEventBus)} constructor, then the no-arg constructor. During
- * construction it binds {@link ModLoadingContext} so legacy
+ * the mod id. Construction is initialization: matching official Forge
+ * 1.21.4, the bridge first injects an
+ * {@link FMLJavaModLoadingContext}-typed constructor, then retains Aprism's
+ * Alpha.2 shim forms {@code (IEventBus, ModContainer)} and
+ * {@code (IEventBus)}, then the no-arg constructor. During construction it
+ * binds {@link ModLoadingContext} so both the injected context and legacy
  * {@code FMLJavaModLoadingContext.get().getModEventBus()} calls return the
  * injected mod bus.
  *
@@ -100,8 +103,20 @@ public final class ForgeEntrypointBridge {
      */
     public static Object construct(Class<?> clazz, IEventBus eventBus, String modId) {
         ModContainer container = new ModContainer(modId);
-        ModLoadingContext.enter(container, eventBus);
+        FMLJavaModLoadingContext javaContext =
+                new FMLJavaModLoadingContext(container, eventBus);
+        ModLoadingContext.enter(javaContext);
         try {
+            // Official Forge 1.21.4 constructor injection: the only injectable
+            // constructor form is (FMLJavaModLoadingContext) or no-arg.
+            try {
+                var ctor = clazz.getDeclaredConstructor(
+                        FMLJavaModLoadingContext.class);
+                ctor.setAccessible(true);
+                return ctor.newInstance(javaContext);
+            } catch (NoSuchMethodException ignored) {
+                // fall through to Aprism Alpha.2 shim forms
+            }
             try {
                 var ctor = clazz.getDeclaredConstructor(IEventBus.class, ModContainer.class);
                 ctor.setAccessible(true);

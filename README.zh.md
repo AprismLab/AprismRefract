@@ -26,7 +26,7 @@ Aprism 仓库中。
 | `main` | 共享骨架、文档、扩展 SDK 规范 | - | - | 基础 |
 | `fabric` | Fabric | `Fa` | `fabric-mods/` | 已开发（自 Aprism 迁移） |
 | `neoforge` | NeoForge | `N` | `neoforge-mods/` | 已开发 |
-| `forge` | Forge | `Fo` | `forge-mods/` | 已开发（v26.10-Alpha.2 完成 1.21.4 实机验证） |
+| `forge` | Forge | `Fo` | `forge-mods/` | 已开发（v26.10-Alpha.3 完成官方 Forge 二进制探针 1.21.4 实机验证） |
 | `quilt` | Quilt | `Q` | `quilt-mods/` | 已开发 |
 | `liteloader` | LiteLoader | `L` | `liteloader-mods/` | 已开发 |
 
@@ -93,17 +93,27 @@ Aprism 随后在模组发现阶段（phase 2）扫描该文件夹，把加载器
 为 Aprism 清单，并通过随本扩展交付的桥接器按该加载器自身的约定调用
 入口点。
 
-## Forge 覆盖（v26.10-Alpha.2）
+## Forge 覆盖（v26.10-Alpha.3）
 
 Forge-Support 面向 Minecraft JE `1.21.4` 的 Forge `54.x`（已针对 Forge
-`1.21.4-54.1.6` 完成实机验证），提供以下 Forge 约定能力：
+`1.21.4-54.1.6` 完成实机验证），提供以下能力：
 
-- 从 `forge-mods/` 发现 `@Mod` 并支持 Forge 构造参数注入，自动注册 `@Mod`
-  入口类上的 `@SubscribeEvent` 方法。
-- FML 生命周期顺序：`RegisterEvent` -> `FMLCommonSetupEvent` ->
+- **官方 Forge 二进制表面（Alpha.3 新增）：** 支持官方唯一可注入构造形式
+  `(FMLJavaModLoadingContext)`（`FMLJavaModLoadingContext` 继承
+  `ModLoadingContext`）；EventBus 6.2.33 `IEventBus` 描述符
+  （`addListener(Consumer)` / `(EventPriority, Consumer)` /
+  `(EventPriority, boolean, Consumer)` /
+  `(EventPriority, boolean, Class, Consumer)`、`addGenericListener`、
+  `post(Event)`、`post(Event, IEventBusInvokeDispatcher)`、`fire`、`start`/`shutdown`），
+  用随 jar 打包的 typetools `0.6.3`（Apache-2.0）从方法引用解析事件类型；
+  官方生命周期继承链（`ModLifecycleEvent` -> `ParallelDispatchEvent` -> setup 事件）
+  且 `enqueueWork` 返回 `CompletableFuture`；`Event.getPhase()/setPhase()/cancel()`
+  与 `EventPriority.MONITOR`；`register(target)` 幂等。
+- **Forge 约定垫片覆盖（Alpha.2，保留）：** `@Mod` 发现，兼容旧式
+  `(IEventBus, ModContainer)` / `(IEventBus)` / 无参构造，自动注册
+  `@SubscribeEvent`；生命周期顺序 `RegisterEvent` -> `FMLCommonSetupEvent` ->
   `RegisterCommandsEvent` -> `InterModEnqueueEvent` -> `InterModProcessEvent` ->
-  `FMLClientSetupEvent` -> `FMLLoadCompleteEvent`，并支持
-  `FMLCommonSetupEvent.enqueueWork`。
+  `FMLClientSetupEvent` -> `FMLLoadCompleteEvent`。
 - `ForgeEventBus` 支持优先级排序、取消与 `receiveCanceled`、布尔 `post`、
   `unregister` 及注解驱动注册。
 - `DeferredRegister` / `RegistryObject` / `ForgeRegistries` / `RegisterEvent`
@@ -116,28 +126,36 @@ Forge-Support 面向 Minecraft JE `1.21.4` 的 Forge `54.x`（已针对 Forge
   （`CAPABILITY_UNAVAILABLE`），窗口关闭与重复 ID 分别为 `SURFACE_CLOSED`、
   `DUPLICATE_ID`。
 
-**实机证据（2026-12-21）：** 真实 Minecraft `1.21.4`（混淆客户端、
-Intermediary + 官方映射、`side=client`）加载 Alpha.2 `.aep` 与
-`forgelive-1.0.0` 探针，`phase=LOADED`、`okCount=2`、`failureCount=0`。
-日志记录从 `RegisterEvent` 到 `FMLLoadCompleteEvent` 的完整生命周期事件、
-延迟物品/方块句柄 present、宿主回读 `forgelive:probe_item`（maxStackSize 64）
-与 `forgelive:probe_block`（destroyTime 1.5、explosionResistance 6.0）、
-`Content binding: 2/2 unit(s) bound to the live registries`、事件总线取消传播、
-配置持久化、命令 `forgelivecmd` 被接受，以及进程内 payload 投递。单元/端到端
-测试共 24 项，0 跳过，0 失败。
+**实机证据（2026-12-23）：** 真实 Minecraft `1.21.4`（混淆客户端、
+Intermediary + 官方映射、`side=client`）同时加载 Alpha.3 `.aep`、
+`officialforge-1.0.0.jar`（**仅**用官方 Forge 54.1.6 universal/FML/eventbus
+jar 编译，编译类路径无 Aprism 垫片、无 Minecraft 类）以及用 Alpha.3 重编的
+Alpha.2 垫片探针 `forgelive-1.0.0.jar`：`phase=LOADED`、`okCount=3`、
+`failureCount=0`、`Loaded 3, failed 0`。官方探针日志输出
+`ctor param=FMLJavaModLoadingContext`、全局 `ProbeEvent` Consumer 监听器、
+`post-custom-event done`、`HIGH`/`NORMAL`/`LOW` setup phase、
+`enqueueWork ran` + `futureDone=true`、`@SubscribeEvent FMLCommonSetupEvent
+count=1`；垫片探针仍输出全部生命周期标记、`Content binding: 2/2 unit(s)
+bound to the live registries`、配置持久化、命令 `forgelivecmd` 被接受及进程内
+payload 投递。同一 officialforge jar 在 Alpha.2 上 INIT 失败并记录
+`Failed to construct Forge entrypoint officialforge.OfficialForgeMod`，该真实
+二进制差距已由 Alpha.3 修复。单元/端到端测试共 31 项，0 跳过，0 失败。
 
-**能力边界（v26.10-Alpha.2）：** 本桥接是 Aprism 侧的 Forge 约定垫片与宿主
-一致性适配层，**不是** Forge 的二进制兼容实现，也不是完整 Forge 兼容声明。
-实机探针只使用垫片与 Aprism API（不引用官方 Minecraft 类），证明的是 Aprism
-Forge 约定与宿主通路，不是任意官方 Forge 二进制模组可直接运行。命令没有
-Brigadier 命令树，也未实机证明加入世界后的分发器绑定；payload 网络未实现
-Forge `SimpleChannel` / `RegisterPayloadHandlersEvent`，无传输时返回 `false`；
-配置是简化的 `path=value` 格式（不支持完整 TOML 注释往返、GUI 或同步）；
-`RegistryObject.get()` 返回垫片 supplier 值，不一定是真实 MC 实例；未实现
-`@Mod.EventBusSubscriber`。仅 1.21.4 / Forge 54.x 完成实机验证，`packageAllAeps`
-打包的旧 MC 变体仅作为打包目标，未实机验证。本次实机启动显式传入
-`side=client`。完整证据摘录与边界列表见
-[docs/release-notes/forge/v26.10-Alpha.2.zh.md](docs/release-notes/forge/v26.10-Alpha.2.zh.md)。
+**能力边界（v26.10-Alpha.3）：** 这是官方 Forge 二进制兼容的第一轮切面，仅覆盖
+已验证的生命周期/事件总线表面，**不是**任意官方 Forge 模组兼容声明。官方探针
+不引用 Minecraft 类、映射/SRG 成员，也不使用官方 `DeferredRegister` /
+`RegistryObject` / `SimpleChannel` / night-config `ForgeConfigSpec`；这些仍是
+Alpha.2 源码兼容垫片，而非二进制实现。`enqueueWork` 同步执行并返回已完成 future；
+`addGenericListener` payload 过滤较粗；`post(Event, IEventBusInvokeDispatcher)`
+忽略 dispatcher；命令没有 Brigadier 命令树，也未实机证明加入世界后的分发器绑定；
+payload 网络未实现 Forge `SimpleChannel` / `RegisterPayloadHandlersEvent`，无传输时
+返回 `false`；配置是简化的 `path=value` 格式；`RegistryObject.get()` 返回垫片
+supplier 值，不一定是真实 MC 实例；未实现 `@Mod.EventBusSubscriber`。
+`aprism-status.json` 只反映发现/加载阶段，handler INIT 失败会记录堆栈日志但不改写
+状态文件。仅 1.21.4 / Forge 54.x 完成实机验证，`packageAllAeps` 打包的旧 MC 变体
+仅作为打包目标，未实机验证。本次实机启动显式传入 `side=client`。完整证据摘录与
+边界列表见
+[docs/release-notes/forge/v26.10-Alpha.3.zh.md](docs/release-notes/forge/v26.10-Alpha.3.zh.md)。
 
 <!-- GitHub@NDBlockConnect | BlockConnect@StarsailsClover -->
 
@@ -159,7 +177,7 @@ settings.gradle 中的 `pluginManagement.includeBuild`）。签名提交 +
 - 标签：加载器前缀，`<loader>/v26.9-Alpha.<n>`（正式次要版为
   `<loader>/v26.9`），SSH 签名。加载器前缀用于区分五个加载器分支上的
   同版本标签；版本号本身不加改变地沿用 Aprism 方案。例：
-  `forge/v26.9-Alpha.2`。当前 Forge 版本线：`v26.10-Alpha.2`（已签名
+  `forge/v26.9-Alpha.2`。当前 Forge 版本线：`v26.10-Alpha.3`（已签名
   Pre-Release；上一版本线：`v26.9-Alpha 2`）。
 - 产物：`.aep`、`checksums.txt`（SHA-256）、cosign 无密钥签名
   （`.sig` + `.bundle`）、CycloneDX SBOM；Alpha 构建以 GitHub
