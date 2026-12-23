@@ -23,7 +23,7 @@ Aprism repository.
 | `main` | shared skeleton, docs, extension SDK conventions | - | - | foundation |
 | `fabric` | Fabric | `Fa` | `fabric-mods/` | developed (migrated from Aprism) |
 | `neoforge` | NeoForge | `N` | `neoforge-mods/` | developed |
-| `forge` | Forge | `Fo` | `forge-mods/` | developed (1.21.4 live-validated with official Forge binary probe in v26.10-Alpha.3) |
+| `forge` | Forge | `Fo` | `forge-mods/` | developed (1.21.4 live-validated with official Forge binary lifecycle + raw deferred content probe in v26.10-Alpha.4) |
 | `quilt` | Quilt | `Q` | `quilt-mods/` | developed |
 | `liteloader` | LiteLoader | `L` | `liteloader-mods/` | developed |
 
@@ -94,16 +94,29 @@ Aprism then scans that folder during mod loading (phase 2), projects the
 loader's native manifest to an Aprism manifest, and invokes entrypoints
 through the loader's own convention via a bridge shipped with this extension.
 
-## Forge coverage (v26.10-Alpha.3)
+## Forge coverage (v26.10-Alpha.4)
 
 Forge-Support targets Forge `54.x` on Minecraft JE `1.21.4` (live-validated
 against Forge `1.21.4-54.1.6`) and ships these capabilities:
 
-- **Official Forge binary surface (new in Alpha.3):** constructor injection
-  for the official `(FMLJavaModLoadingContext)` form (`FMLJavaModLoadingContext`
-  extends `ModLoadingContext`); EventBus 6.2.33 `IEventBus` descriptors
-  (`addListener(Consumer)` / `(EventPriority, Consumer)` /
-  `(EventPriority, boolean, Consumer)` /
+- **Official Forge binary raw deferred content surface (new in Alpha.4):**
+  `RegistryObject<T>` is `final`, implements `Supplier<T>`, and exposes the
+  official no-MC-typed descriptors `get`, `isPresent`, `orElse`, `orElseGet`,
+  `orElseThrow`, `stream`, `ifPresent`, `filter`, `map`, `flatMap`, `lazyMap`,
+  `equals`, `hashCode`; `DeferredRegister<T>` exposes official
+  `create(IForgeRegistry, String)`, `register(String, Supplier)`,
+  `register(IEventBus)` and `getEntries(): Collection` (immutable snapshot);
+  `RegisterEvent` implements `IModBusEvent`; `ForgeRegistries` keeps raw
+  `IForgeRegistry` constants. A mod compiled only against official Forge
+  54.1.6 jars (plus the real MC 1.21.4 srg jar at compile time for javac
+  overload resolution; no non-Forge `net/minecraft/*` bytecode references)
+  uses raw `(IForgeRegistry)` casts to register `probe_item` / `probe_block`
+  through `DeferredRegister` on the live runtime.
+- **Official Forge binary lifecycle/event-bus surface (Alpha.3):** constructor
+  injection for the official `(FMLJavaModLoadingContext)` form
+  (`FMLJavaModLoadingContext` extends `ModLoadingContext`); EventBus 6.2.33
+  `IEventBus` descriptors (`addListener(Consumer)` /
+  `(EventPriority, Consumer)` / `(EventPriority, boolean, Consumer)` /
   `(EventPriority, boolean, Class, Consumer)`, `addGenericListener`,
   `post(Event)`, `post(Event, IEventBusInvokeDispatcher)`, `fire`,
   `start`/`shutdown`), with typetools `0.6.3` (bundled, Apache-2.0) resolving
@@ -131,40 +144,48 @@ against Forge `1.21.4-54.1.6`) and ships these capabilities:
   `DUPLICATE_ID` for closed windows and duplicate ids.
 
 **Live evidence (2026-12-23):** real Minecraft `1.21.4` (obfuscated client,
-Intermediary + official mappings, `side=client`) loaded the Alpha.3 `.aep`,
-`officialforge-1.0.0.jar` (compiled **only** against official Forge 54.1.6
-universal/FML/eventbus jars — no Aprism shim or Minecraft classes on its
-compile classpath) and the recompiled Alpha.2 shim probe `forgelive-1.0.0.jar`
-together: `phase=LOADED`, `okCount=3`, `failureCount=0`, `Loaded 3, failed 0`.
-The official probe logs `ctor param=FMLJavaModLoadingContext`, global
-`ProbeEvent` Consumer listener, `post-custom-event done`, `HIGH`/`NORMAL`/
-`LOW` setup phases, `enqueueWork ran` + `futureDone=true`, and
-`@SubscribeEvent FMLCommonSetupEvent count=1`; the shim probe still logs every
-lifecycle marker, `Content binding: 2/2 unit(s) bound to the live registries`,
-config persistence, accepted command `forgelivecmd`, and in-process payload
-delivery. The same official jar on Alpha.2 failed during INIT with
-`Failed to construct Forge entrypoint officialforge.OfficialForgeMod`, which
-Alpha.3 fixes. Unit/E2E suite: 31 tests, 0 skipped, 0 failures.
+Intermediary + official mappings, `side=client`) loaded the Alpha.4 `.aep`,
+`officialforge-1.0.0.jar` (compiled only against official Forge 54.1.6
+jars + compile-time srg jar; no Aprism shim on its compile classpath) and the
+Alpha.2 shim probe `forgelive-1.0.0.jar` together: `phase=LOADED`,
+`okCount=3`, `failureCount=0`, `Loaded 3, failed 0`. The official probe logs
+pre-flush `entries=1 itemPresent=false itemOrElse=fallback
+getThrewBeforeRegister=true`, `RegisterEvent preFlush itemPresent=false
+entries=1`, then post-flush `itemPresent=true item=officialforge-item-token
+blockPresent=true block=officialforge-block-token entries=1 streamCount=1
+ifPresent=true filterMatch=true filterMiss=false mappedLength=24
+flatMapped=OFFICIALFORGE-ITEM-TOKEN
+lazyMapped=officialforge-item-token-lazy equalsEntry=true`, together with the
+Alpha.3 lifecycle markers. Host logs `Content binding: 4/4 unit(s) bound to the
+live registries`, item/block registry readback (`maxStackSize=64`,
+`destroyTime=1.5`, `explosionResistance=6.0`) for `officialforge:probe_item`
+and `officialforge:probe_block`, and the forgelive regression still passes.
+Unit/E2E suite: 33 tests, 0 skipped, 0 failures.
 
-**Capability boundary (v26.10-Alpha.3):** this is the first cut of genuine
-official Forge binary compatibility for the verified lifecycle/event-bus
-surface, **not** arbitrary official Forge mod compatibility. The official
-probe uses no Minecraft classes, no mapped/SRG members, and no official
-`DeferredRegister` / `RegistryObject` / `SimpleChannel` / night-config
-`ForgeConfigSpec`; those remain Alpha.2 source-compatible shims, not binary
-implementations. `enqueueWork` runs synchronously with a completed future;
-`addGenericListener` payload filtering is coarse; the
-`post(Event, IEventBusInvokeDispatcher)` dispatcher is ignored; commands have
-no Brigadier tree or live world-join dispatcher binding; payload networking
-does not implement Forge `SimpleChannel` / `RegisterPayloadHandlersEvent` and
-returns `false` without a transport; config is a simplified `path=value`
-format; `RegistryObject.get()` returns the shim supplier value rather than
-necessarily a real MC instance; `@Mod.EventBusSubscriber` is not implemented.
-`aprism-status.json` reflects discovery/load only — handler INIT failures are
-logged with stack traces but do not mutate status. Only 1.21.4 / Forge 54.x is
-live-validated; older MC variants packaged by `packageAllAeps` are packaging
-targets and unverified live. The live launch explicitly passed `side=client`.
-See [docs/release-notes/forge/v26.10-Alpha.3.md](docs/release-notes/forge/v26.10-Alpha.3.md)
+**Capability boundary (v26.10-Alpha.4):** Alpha.4 proves **raw** official
+`DeferredRegister` / `RegistryObject` / `ForgeRegistries` / `RegisterEvent`
+descriptors that take no Minecraft-typed parameters, **not** arbitrary
+official Forge mod compatibility. `DeferredRegister` overloads taking
+`RegistryHolder`/`ResourceKey`/`ResourceLocation`, `makeRegistry`, `key`,
+`createTagKey`, `addOptionalTagDefaults`, `getRegistryKey`, `getRegistryName`,
+official `RegisterEvent.register(...)`/`getRegistryKey`/`getForgeRegistry`/
+`getVanillaRegistry`, official `IForgeRegistry` methods, and
+`RegistryObject.getId/getKey/getHolder` are not implemented. No real MC
+`Item`/`Block` is constructed: the probe's suppliers return string tokens, the
+host separately binds typed registry entries with default properties, and
+`RegistryObject.get()` returns the shim supplier token, not an MC instance.
+Official bytecode referencing Mojang named MC classes fails on the obfuscated
+1.21.4 runtime (`net.minecraft.*` is routed to the parent loader); SRG member
+remapping and named→runtime remapping remain future architecture cuts.
+Prior boundaries also remain: `enqueueWork` runs synchronously with a completed
+future; `addGenericListener` payload filtering is coarse;
+`post(Event, IEventBusInvokeDispatcher)` ignores the dispatcher; no
+`SimpleChannel` / Brigadier tree / TOML config round-trip; no
+`@Mod.EventBusSubscriber`; `aprism-status.json` reflects discovery/load only;
+only 1.21.4 / Forge 54.x is live-validated; the live launch explicitly passed
+`side=client`. The `Missing model for variant: 'officialforge:probe_block#'`
+warning is expected (content registered without client assets). See
+[docs/release-notes/forge/v26.10-Alpha.4.md](docs/release-notes/forge/v26.10-Alpha.4.md)
 for full evidence excerpts and boundaries.
 
 <!-- GitHub@NDBlockConnect | BlockConnect@StarsailsClover -->
@@ -189,7 +210,7 @@ settings.gradle). Signed commits + signed tags are mandatory
   `<loader>/v26.9` for minor officials), SSH-signed. The loader prefix
   disambiguates same-version tags across the five loader branches; the version
   number itself mirrors the Aprism scheme unchanged. Example:
-  `forge/v26.9-Alpha.2`. Current Forge line: `v26.10-Alpha.3` (signed
+  `forge/v26.9-Alpha.2`. Current Forge line: `v26.10-Alpha.4` (signed
   Pre-Release; earlier line: `v26.9-Alpha 2`).
 - Artifacts: the `.aep`, `checksums.txt` (SHA-256), cosign keyless signature
   (`.sig` + `.bundle`), CycloneDX SBOM; published as GitHub Pre-Releases for

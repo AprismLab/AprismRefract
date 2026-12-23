@@ -38,9 +38,12 @@ import com.aprism.loader.networking.NetworkingRegistry;
 import com.aprism.loader.registry.GameRegistries;
 import com.aprism.loader.resourcereload.ResourceReloadRegistryImpl;
 import com.aprism.refract.forge.ForgeEventBusTest.ProbeEvent;
+import com.aprism.refract.forge.test.OfficialContentRecordingMod;
 
 import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.fml.config.ModConfig;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegisterEvent;
@@ -129,6 +132,52 @@ class ForgeCoverageBridgeTest {
         assertEquals(6.0f, gameRegistries.blocks().get(blockKey).orElseThrow().resistance());
         assertTrue(gameRegistries.entities().get(entityKey).orElseThrow().factoryClass()
                 .startsWith("java.lang.Object"));
+    }
+
+    @Test
+    void officialStyleDeferredRegisterFlushesAndRegistryObjectHelpersMatchOfficialApi() {
+        ForgeEventBus bus = new ForgeEventBus();
+        OfficialContentRecordingMod mod = new OfficialContentRecordingMod(
+                new FMLJavaModLoadingContext(null, bus));
+
+        assertEquals(1, mod.getEntriesAfterQueue());
+        assertTrue(mod.isGetterThrewBeforeFlush());
+        assertTrue(mod.isStreamEmptyBeforeFlush());
+        assertEquals(0L, mod.getStreamBeforeFlush());
+        assertEquals("fallback", mod.getOrElseBeforeFlush());
+        assertEquals("fallback-get", mod.getOrElseGetBeforeFlush());
+
+        bus.post(new RegisterEvent());
+        assertEquals(1, mod.getRegisterEventCount());
+        assertFalse(mod.isPreFlushPresent());
+        assertEquals("pre-fallback", mod.getPreFlushOrElse());
+
+        bus.post(new FMLCommonSetupEvent());
+        assertTrue(mod.isPostFlushPresent());
+        assertEquals("content-item-token", mod.getPostFlushValue());
+        assertTrue(mod.isBlockPresent());
+        assertEquals("content-block-token", mod.getBlockValue());
+        assertTrue(mod.isIfPresentSeen());
+        assertTrue(mod.isFilterMatchPresent());
+        assertFalse(mod.isFilterMissPresent());
+        assertEquals("content-item-token".length(), mod.getMappedLength());
+        assertEquals("CONTENT-ITEM-TOKEN", mod.getFlatMapped());
+        assertEquals("content-item-token-lazy", mod.getLazyMapped());
+        assertEquals(1L, mod.getStreamCount());
+        assertEquals(1, mod.getEntriesAfterFlush());
+        assertTrue(mod.isEqualsEntry());
+        assertTrue(mod.isHashCodeMatches());
+        assertEquals("content-item-token", mod.getOrElseAfterFlush());
+        assertEquals("content-item-token", mod.getOrElseGetAfterFlush());
+        assertEquals("content-item-token", mod.getOrElseThrowAfterFlush());
+
+        ResourceKey itemKey = new ResourceKey("officialcontent", "probe_item");
+        ResourceKey blockKey = new ResourceKey("officialcontent", "probe_block");
+        assertTrue(gameRegistries.items().contains(itemKey));
+        assertTrue(gameRegistries.blocks().contains(blockKey));
+        assertEquals(64, gameRegistries.items().get(itemKey).orElseThrow().maxStack());
+        assertEquals(1.5f, gameRegistries.blocks().get(blockKey).orElseThrow().hardness());
+        assertEquals(6.0f, gameRegistries.blocks().get(blockKey).orElseThrow().resistance());
     }
 
     @Test

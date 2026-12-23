@@ -1,6 +1,8 @@
 package net.minecraftforge.registries;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Supplier;
@@ -13,7 +15,7 @@ import net.minecraftforge.eventbus.api.IEventBus;
 
 //GitHub@AprismLab | AprismLab@StarsailsClover
 /**
- * Forge DeferredRegister shim (v26.10-Alpha.2).
+ * Forge DeferredRegister shim (v26.10-Alpha.4).
  *
  * <p>Entries queued with {@link #register(String, Supplier)} are flushed when
  * the {@link RegisterEvent} fires on the bus passed to {@link #register(IEventBus)}.
@@ -23,6 +25,13 @@ import net.minecraftforge.eventbus.api.IEventBus;
  * (Forge invokes them during registry events as well); the returned value is
  * exposed by {@link RegistryObject#get()} and does not imply the host content
  * binding returned that same object instance.
+ *
+ * <p>Alpha.4 aligns the official binary descriptors for
+ * {@code create(IForgeRegistry, String)}, {@code register(String, Supplier)},
+ * {@code register(IEventBus)} and {@code getEntries()}. Overloads whose
+ * signatures require Minecraft {@code ResourceKey}/ {@code ResourceLocation}/
+ * {@code TagKey} types are not present in this cut (pre-26.1 obfuscated
+ * runtime lacks those official class names).
  *
  * @param <T> registry value type
  * @author AprismLab@StarsailsClover
@@ -95,6 +104,22 @@ public class DeferredRegister<T> {
         }
         registered = true;
         bus.addListener(RegisterEvent.class, event -> flush());
+    }
+
+    /**
+     * Returns the queued registry objects in registration order. Matches the
+     * official {@code getEntries()Ljava/util/Collection;} descriptor.
+     *
+     * @return immutable snapshot of the registered objects
+     */
+    public Collection<RegistryObject<T>> getEntries() {
+        List<RegistryObject<T>> view = new ArrayList<>(entries.size());
+        for (Entry entry : entries) {
+            @SuppressWarnings("unchecked")
+            RegistryObject<T> typed = (RegistryObject<T>) (RegistryObject<?>) entry.object;
+            view.add(typed);
+        }
+        return Collections.unmodifiableList(view);
     }
 
     private void flush() {

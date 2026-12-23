@@ -5,10 +5,15 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Method;
+import java.util.Collection;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 
@@ -19,9 +24,15 @@ import net.minecraftforge.eventbus.api.IEventBusInvokeDispatcher;
 import net.minecraftforge.fml.ModContainer;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.ModLoadingStage;
+import net.minecraftforge.fml.event.IModBusEvent;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.event.lifecycle.ParallelDispatchEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.IForgeRegistry;
+import net.minecraftforge.registries.RegisterEvent;
+import net.minecraftforge.registries.RegistryObject;
 
 //GitHub@AprismLab | AprismLab@StarsailsClover
 /**
@@ -90,6 +101,50 @@ class ForgeOfficialApiShapeTest {
         assertNotNull(Event.class.getMethod("getPhase"));
         assertNotNull(Event.class.getMethod("setPhase", EventPriority.class));
         assertEquals(EventPriority.MONITOR, EventPriority.valueOf("MONITOR"));
+    }
+
+    @Test
+    void contentRegistrationExposesOfficialBinaryDescriptors() throws Exception {
+        Method create = DeferredRegister.class.getMethod(
+                "create", IForgeRegistry.class, String.class);
+        assertEquals(DeferredRegister.class, create.getReturnType());
+        assertEquals(RegistryObject.class, DeferredRegister.class.getMethod(
+                "register", String.class, Supplier.class).getReturnType());
+        assertEquals(void.class, DeferredRegister.class.getMethod(
+                "register", IEventBus.class).getReturnType());
+        assertEquals(Collection.class, DeferredRegister.class.getMethod(
+                "getEntries").getReturnType());
+
+        assertTrue(Supplier.class.isAssignableFrom(RegistryObject.class));
+        assertEquals(Object.class, RegistryObject.class.getMethod("get").getReturnType());
+        assertEquals(boolean.class, RegistryObject.class.getMethod("isPresent").getReturnType());
+        assertEquals(void.class, RegistryObject.class.getMethod(
+                "ifPresent", Consumer.class).getReturnType());
+        assertEquals(RegistryObject.class, RegistryObject.class.getMethod(
+                "filter", Predicate.class).getReturnType());
+        assertEquals(Optional.class, RegistryObject.class.getMethod(
+                "map", Function.class).getReturnType());
+        assertEquals(Optional.class, RegistryObject.class.getMethod(
+                "flatMap", Function.class).getReturnType());
+        assertEquals(Supplier.class, RegistryObject.class.getMethod(
+                "lazyMap", Function.class).getReturnType());
+        assertEquals(Object.class, RegistryObject.class.getMethod(
+                "orElse", Object.class).getReturnType());
+        assertEquals(Object.class, RegistryObject.class.getMethod(
+                "orElseGet", Supplier.class).getReturnType());
+        assertEquals(Object.class, RegistryObject.class.getMethod(
+                "orElseThrow", Supplier.class).getReturnType());
+        assertEquals(Stream.class, RegistryObject.class.getMethod("stream").getReturnType());
+        assertNotNull(RegistryObject.class.getMethod("equals", Object.class));
+        assertNotNull(RegistryObject.class.getMethod("hashCode"));
+
+        assertEquals(IForgeRegistry.class,
+                ForgeRegistries.class.getField("ITEMS").getType());
+        assertEquals(IForgeRegistry.class,
+                ForgeRegistries.class.getField("BLOCKS").getType());
+        assertEquals(IForgeRegistry.class,
+                ForgeRegistries.class.getField("ENTITY_TYPES").getType());
+        assertTrue(IModBusEvent.class.isAssignableFrom(RegisterEvent.class));
     }
 
     @Test

@@ -26,7 +26,7 @@ Aprism 仓库中。
 | `main` | 共享骨架、文档、扩展 SDK 规范 | - | - | 基础 |
 | `fabric` | Fabric | `Fa` | `fabric-mods/` | 已开发（自 Aprism 迁移） |
 | `neoforge` | NeoForge | `N` | `neoforge-mods/` | 已开发 |
-| `forge` | Forge | `Fo` | `forge-mods/` | 已开发（v26.10-Alpha.3 完成官方 Forge 二进制探针 1.21.4 实机验证） |
+| `forge` | Forge | `Fo` | `forge-mods/` | 已开发（v26.10-Alpha.4 完成官方 Forge 二进制生命周期与 raw 延迟内容探针 1.21.4 实机验证） |
 | `quilt` | Quilt | `Q` | `quilt-mods/` | 已开发 |
 | `liteloader` | LiteLoader | `L` | `liteloader-mods/` | 已开发 |
 
@@ -93,12 +93,24 @@ Aprism 随后在模组发现阶段（phase 2）扫描该文件夹，把加载器
 为 Aprism 清单，并通过随本扩展交付的桥接器按该加载器自身的约定调用
 入口点。
 
-## Forge 覆盖（v26.10-Alpha.3）
+## Forge 覆盖（v26.10-Alpha.4）
 
 Forge-Support 面向 Minecraft JE `1.21.4` 的 Forge `54.x`（已针对 Forge
 `1.21.4-54.1.6` 完成实机验证），提供以下能力：
 
-- **官方 Forge 二进制表面（Alpha.3 新增）：** 支持官方唯一可注入构造形式
+- **官方 Forge 二进制 raw 延迟内容表面（Alpha.4 新增）：** `RegistryObject<T>`
+  为 `final`、实现 `Supplier<T>`，并暴露官方不涉及 MC 类型的描述符 `get`、
+  `isPresent`、`orElse`、`orElseGet`、`orElseThrow`、`stream`、`ifPresent`、
+  `filter`、`map`、`flatMap`、`lazyMap`、`equals`、`hashCode`；
+  `DeferredRegister<T>` 暴露官方 `create(IForgeRegistry, String)`、
+  `register(String, Supplier)`、`register(IEventBus)` 与
+  `getEntries(): Collection`（不可变快照）；`RegisterEvent` 实现
+  `IModBusEvent`；`ForgeRegistries` 保持 raw `IForgeRegistry` 常量。只对官方
+  Forge 54.1.6 jar（编译期另加真实 MC 1.21.4 srg jar 供 javac 解析重载；产物
+  不含非 Forge 的 `net/minecraft/*` 字节码引用）编译的模组，用 raw
+  `(IForgeRegistry)` 强转在实机运行时通过 `DeferredRegister` 注册
+  `probe_item` / `probe_block`。
+- **官方 Forge 二进制生命周期/事件总线表面（Alpha.3）：** 支持官方唯一可注入构造形式
   `(FMLJavaModLoadingContext)`（`FMLJavaModLoadingContext` 继承
   `ModLoadingContext`）；EventBus 6.2.33 `IEventBus` 描述符
   （`addListener(Consumer)` / `(EventPriority, Consumer)` /
@@ -127,35 +139,42 @@ Forge-Support 面向 Minecraft JE `1.21.4` 的 Forge `54.x`（已针对 Forge
   `DUPLICATE_ID`。
 
 **实机证据（2026-12-23）：** 真实 Minecraft `1.21.4`（混淆客户端、
-Intermediary + 官方映射、`side=client`）同时加载 Alpha.3 `.aep`、
-`officialforge-1.0.0.jar`（**仅**用官方 Forge 54.1.6 universal/FML/eventbus
-jar 编译，编译类路径无 Aprism 垫片、无 Minecraft 类）以及用 Alpha.3 重编的
-Alpha.2 垫片探针 `forgelive-1.0.0.jar`：`phase=LOADED`、`okCount=3`、
-`failureCount=0`、`Loaded 3, failed 0`。官方探针日志输出
-`ctor param=FMLJavaModLoadingContext`、全局 `ProbeEvent` Consumer 监听器、
-`post-custom-event done`、`HIGH`/`NORMAL`/`LOW` setup phase、
-`enqueueWork ran` + `futureDone=true`、`@SubscribeEvent FMLCommonSetupEvent
-count=1`；垫片探针仍输出全部生命周期标记、`Content binding: 2/2 unit(s)
-bound to the live registries`、配置持久化、命令 `forgelivecmd` 被接受及进程内
-payload 投递。同一 officialforge jar 在 Alpha.2 上 INIT 失败并记录
-`Failed to construct Forge entrypoint officialforge.OfficialForgeMod`，该真实
-二进制差距已由 Alpha.3 修复。单元/端到端测试共 31 项，0 跳过，0 失败。
+Intermediary + 官方映射、`side=client`）同时加载 Alpha.4 `.aep`、
+`officialforge-1.0.0.jar`（仅用官方 Forge 54.1.6 jar + 编译期 srg jar 编译，
+编译类路径无 Aprism 垫片）以及 Alpha.2 垫片探针 `forgelive-1.0.0.jar`：
+`phase=LOADED`、`okCount=3`、`failureCount=0`、`Loaded 3, failed 0`。官方探针日志输出
+flush 前 `entries=1 itemPresent=false itemOrElse=fallback getThrewBeforeRegister=true`、
+`RegisterEvent preFlush itemPresent=false entries=1`，flush 后
+`itemPresent=true item=officialforge-item-token blockPresent=true
+block=officialforge-block-token entries=1 streamCount=1 ifPresent=true
+filterMatch=true filterMiss=false mappedLength=24
+flatMapped=OFFICIALFORGE-ITEM-TOKEN lazyMapped=officialforge-item-token-lazy
+equalsEntry=true`，并保留 Alpha.3 生命周期标记。宿主日志输出
+`Content binding: 4/4 unit(s) bound to the live registries`，以及
+`officialforge:probe_item` / `officialforge:probe_block` 的注册表读回
+（`maxStackSize=64`、`destroyTime=1.5`、`explosionResistance=6.0`）；
+forgelive 回归仍通过。单元/端到端测试共 33 项，0 跳过，0 失败。
 
-**能力边界（v26.10-Alpha.3）：** 这是官方 Forge 二进制兼容的第一轮切面，仅覆盖
-已验证的生命周期/事件总线表面，**不是**任意官方 Forge 模组兼容声明。官方探针
-不引用 Minecraft 类、映射/SRG 成员，也不使用官方 `DeferredRegister` /
-`RegistryObject` / `SimpleChannel` / night-config `ForgeConfigSpec`；这些仍是
-Alpha.2 源码兼容垫片，而非二进制实现。`enqueueWork` 同步执行并返回已完成 future；
-`addGenericListener` payload 过滤较粗；`post(Event, IEventBusInvokeDispatcher)`
-忽略 dispatcher；命令没有 Brigadier 命令树，也未实机证明加入世界后的分发器绑定；
-payload 网络未实现 Forge `SimpleChannel` / `RegisterPayloadHandlersEvent`，无传输时
-返回 `false`；配置是简化的 `path=value` 格式；`RegistryObject.get()` 返回垫片
-supplier 值，不一定是真实 MC 实例；未实现 `@Mod.EventBusSubscriber`。
-`aprism-status.json` 只反映发现/加载阶段，handler INIT 失败会记录堆栈日志但不改写
-状态文件。仅 1.21.4 / Forge 54.x 完成实机验证，`packageAllAeps` 打包的旧 MC 变体
-仅作为打包目标，未实机验证。本次实机启动显式传入 `side=client`。完整证据摘录与
-边界列表见
-[docs/release-notes/forge/v26.10-Alpha.3.zh.md](docs/release-notes/forge/v26.10-Alpha.3.zh.md)。
+**能力边界（v26.10-Alpha.4）：** Alpha.4 证明的是**不含 Minecraft 类型参数的 raw**
+官方 `DeferredRegister` / `RegistryObject` / `ForgeRegistries` / `RegisterEvent`
+描述符，**不是**任意官方 Forge 模组兼容声明。未实现接收
+`RegistryHolder`/`ResourceKey`/`ResourceLocation` 的 `DeferredRegister` 重载、
+`makeRegistry`、`key`、`createTagKey`、`addOptionalTagDefaults`、`getRegistryKey`、
+`getRegistryName`，官方 `RegisterEvent.register(...)`/`getRegistryKey`/
+`getForgeRegistry`/`getVanillaRegistry`、官方 `IForgeRegistry` 方法以及
+`RegistryObject.getId/getKey/getHolder`。未构造真实 MC `Item`/`Block`：探针
+supplier 返回字符串 token，宿主另行绑定使用默认属性的类型化注册表条目，
+`RegistryObject.get()` 返回垫片 supplier token，而非 MC 实例。引用 Mojang 命名
+MC 类的官方字节码在混淆 1.21.4 运行时无法解析（`net.minecraft.*` 路由给父加载器）；
+SRG 成员重映射与命名→运行时重映射留待后续架构切面。既有边界同样保留：
+`enqueueWork` 同步执行并返回已完成 future；`addGenericListener` payload 过滤较粗；
+`post(Event, IEventBusInvokeDispatcher)` 忽略 dispatcher；未实现 `SimpleChannel`、
+Brigadier 命令树与 TOML 配置往返；未实现 `@Mod.EventBusSubscriber`；
+`aprism-status.json` 只反映发现/加载阶段；仅 1.21.4 / Forge 54.x 完成实机验证；
+本次实机启动显式传入 `side=client`。`Missing model for variant:
+'officialforge:probe_block#'` 警告是预期的（只注册内容、未提供客户端资源）。
+完整证据摘录与边界列表见
+[docs/release-notes/forge/v26.10-Alpha.4.zh.md](docs/release-notes/forge/v26.10-Alpha.4.zh.md)。
 
 <!-- GitHub@NDBlockConnect | BlockConnect@StarsailsClover -->
 
@@ -177,7 +196,7 @@ settings.gradle 中的 `pluginManagement.includeBuild`）。签名提交 +
 - 标签：加载器前缀，`<loader>/v26.9-Alpha.<n>`（正式次要版为
   `<loader>/v26.9`），SSH 签名。加载器前缀用于区分五个加载器分支上的
   同版本标签；版本号本身不加改变地沿用 Aprism 方案。例：
-  `forge/v26.9-Alpha.2`。当前 Forge 版本线：`v26.10-Alpha.3`（已签名
+  `forge/v26.9-Alpha.2`。当前 Forge 版本线：`v26.10-Alpha.4`（已签名
   Pre-Release；上一版本线：`v26.9-Alpha 2`）。
 - 产物：`.aep`、`checksums.txt`（SHA-256）、cosign 无密钥签名
   （`.sig` + `.bundle`）、CycloneDX SBOM；Alpha 构建以 GitHub
