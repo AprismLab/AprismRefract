@@ -50,8 +50,8 @@ supported by NeoForge; use Forge for those versions.
 
 | MC Version | Forge Loader Range | .aep Artifact |
 |---|---|---|
-| 1.21.4 | [54.0.0, 55.0.0) | `Forge-Support-A[26.0,28.0)-Fo[54.0.0,55.0.0)-JE-1.21.4.aep` — **live-validated in v26.10-Alpha.6 (official named bytecode + inherited member resolution + exact-instance content probe; Forge 1.21.4-54.1.6)** |
-| 1.20.1 | [47.0.0, 48.0.0) | `Forge-Support-A[26.0,28.0)-Fo[47.0.0,48.0.0)-JE-1.20.1.aep` — **live-validated in v26.10-Alpha.6 (official Forge 47.4.32 named-class + SRG-member probe with inherited SRG call; core `srgMappings` + `officialMappings`)** |
+| 1.21.4 | [54.0.0, 55.0.0) | `Forge-Support-A[26.0,28.0)-Fo[54.0.0,55.0.0)-JE-1.21.4.aep` — **live-validated in v26.10-Alpha.7 (official named bytecode + inherited member resolution + exact-instance content probe; Forge 1.21.4-54.1.6)** |
+| 1.20.1 | [47.0.0, 48.0.0) | `Forge-Support-A[26.0,28.0)-Fo[47.0.0,48.0.0)-JE-1.20.1.aep` — **live-validated in v26.10-Alpha.7 (official Forge 47.4.32 named-class + SRG-member probe with inherited SRG call; core `srgMappings` + `officialMappings`)** |
 | 1.16.5 | [36.0.0, 37.0.0) | `Forge-Support-A[26.0,28.0)-Fo[36.0.0,37.0.0)-JE-1.16.5.aep` — packaging target, unverified live |
 | 1.12.2 | [14.23.0, 14.24.0) | `Forge-Support-A[26.0,28.0)-Fo[14.23.0,14.24.0)-JE-1.12.2.aep` — packaging target, unverified live |
 | 1.11.2 | [13.20.0, 13.21.0) | `Forge-Support-A[26.0,28.0)-Fo[13.20.0,13.21.0)-JE-1.11.2.aep` — packaging target, unverified live |
@@ -60,13 +60,15 @@ supported by NeoForge; use Forge for those versions.
 
 
 Note: Forge has no official builds for MC 26.x (NeoForge forked at 1.20.1);
-MC 26.x users should prefer NeoForge. In v26.10-Alpha.6 JE 1.21.4 with Forge
+MC 26.x users should prefer NeoForge. In v26.10-Alpha.7 JE 1.21.4 with Forge
 54.x and JE 1.20.1 with Forge 47.x are live-validated (named 1.21.4 probe with
 inherited `Block.properties()` resolution; 1.20.1 named-class + TSRG v2
 SRG-member probe with inherited `m_60589_` and exact item/block readback).
-Inheritance traversal is superclass-only; SRG mapping requires official
-mappings and covers TSRG v2 member names with named classes only. The older
-rows above are packaging targets and are not claimed as live-verified.
+Inheritance traversal in core covers superclasses + interfaces (interface
+traversal unit-tested; live probes exercise declared/superclass calls); SRG
+mapping requires official mappings and covers TSRG v2 member names with named
+classes only. The older rows above are packaging targets and are not claimed
+as live-verified.
 
 
 ## Quilt (loader key `Q`)
@@ -85,6 +87,8 @@ rows above are packaging targets and are not claimed as live-verified.
 Quilt mirrors Fabric version support (MC 1.14+). Quilt mods implement
 `net.fabricmc.api.ModInitializer` via Quilt's built-in Fabric compatibility
 layer.
+
+<!-- G it   H u   b  @   A p   r   i  sm L  ab     |     A pri  s  m  L a  b @   St  a   r  sa   i   l   sC  l   o  ve  r -->
 
 ## LiteLoader (loader key `L`)
 
@@ -107,9 +111,9 @@ LiteLoader supports MC 1.7.10 through 1.12.2 only. It does not support MC
 | 26.2 | Yes | Yes | No | Yes | No |
 | 26.1.2 | Yes | Yes | No | Yes | No |
 | 1.21.10 | Yes | Yes | No | Yes | No |
-| 1.21.4 | Yes | Yes | Yes (live in Alpha.6) | Yes | No |
+| 1.21.4 | Yes | Yes | Yes (live in Alpha.7) | Yes | No |
 | 1.20.6 | Yes | Yes | No | Yes | No |
-| 1.20.1 | Yes | Yes | Yes (live in Alpha.6) | Yes | No |
+| 1.20.1 | Yes | Yes | Yes (live in Alpha.7) | Yes | No |
 | 1.16.5 | Yes | No | (packaging) | Yes | No |
 | 1.12.2 | No | No | (packaging) | No | Yes |
 | 1.11.2 | No | No | (packaging) | No | Yes |

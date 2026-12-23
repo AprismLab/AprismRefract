@@ -26,7 +26,18 @@ public final class ModConfig {
     public enum Type {
         COMMON,
         CLIENT,
-        SERVER
+        SERVER;
+
+        /**
+         * Matches the official Forge {@code ModConfig.Type.extension()}
+         * descriptor; Forge configs use the TOML extension even though this
+         * shim persists a flat key/value representation.
+         *
+         * @return the config file extension without dot
+         */
+        public String extension() {
+            return "toml";
+        }
     }
 
     private final String modId;

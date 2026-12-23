@@ -2,6 +2,7 @@ package net.minecraftforge.fml;
 
 import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.config.IConfigSpec;
 import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 
@@ -55,6 +56,14 @@ public class ModLoadingContext {
         return container;
     }
 
+    public ModContainer getContainer() {
+        return container;
+    }
+
+    public String getActiveNamespace() {
+        return container.getModId();
+    }
+
     public IEventBus getModEventBus() {
         return modEventBus;
     }
@@ -65,5 +74,34 @@ public class ModLoadingContext {
 
     public void registerConfig(ModConfig.Type type, ForgeConfigSpec spec, String fileName) {
         container.registerConfig(type, spec, fileName);
+    }
+
+    /**
+     * Matches the official Forge binary descriptor
+     * {@code (ModConfig$Type, IConfigSpec)V}.
+     *
+     * @param type config type
+     * @param spec config spec implementation
+     */
+    public void registerConfig(ModConfig.Type type, IConfigSpec<?> spec) {
+        registerConfig(type, spec, null);
+    }
+
+    /**
+     * Matches the official Forge binary descriptor
+     * {@code (ModConfig$Type, IConfigSpec, String)V}.
+     *
+     * @param type     config type
+     * @param spec     config spec implementation
+     * @param fileName optional file name
+     */
+    public void registerConfig(ModConfig.Type type, IConfigSpec<?> spec,
+            String fileName) {
+        if (!(spec instanceof ForgeConfigSpec forgeSpec)) {
+            throw new IllegalArgumentException(
+                    "unsupported Forge config spec implementation: "
+                            + (spec == null ? "null" : spec.getClass().getName()));
+        }
+        container.registerConfig(type, forgeSpec, fileName);
     }
 }

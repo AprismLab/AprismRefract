@@ -8,6 +8,7 @@ import java.util.Objects;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
+import net.minecraftforge.fml.config.IConfigSpec;
 import net.minecraftforge.fml.config.ModConfig;
 
 //GitHub@AprismLab | AprismLab@StarsailsClover
@@ -23,7 +24,7 @@ import net.minecraftforge.fml.config.ModConfig;
  *
  * @author AprismLab@StarsailsClover
  */
-public final class ForgeConfigSpec {
+public final class ForgeConfigSpec implements IConfigSpec<ForgeConfigSpec> {
 
     private final List<ConfigValue<?>> values;
     private volatile ModConfig config;
@@ -98,6 +99,14 @@ public final class ForgeConfigSpec {
         private final List<String> pendingComments = new ArrayList<>();
         private final List<String> path = new ArrayList<>();
         private final Map<String, ConfigValue<?>> values = new LinkedHashMap<>();
+
+        public Builder comment(String comment) {
+            pendingComments.clear();
+            if (comment != null) {
+                pendingComments.add(comment);
+            }
+            return this;
+        }
 
         public Builder comment(String... comments) {
             pendingComments.clear();

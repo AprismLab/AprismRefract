@@ -17,6 +17,7 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 
+import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -24,6 +25,8 @@ import net.minecraftforge.eventbus.api.IEventBusInvokeDispatcher;
 import net.minecraftforge.fml.ModContainer;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.ModLoadingStage;
+import net.minecraftforge.fml.config.IConfigSpec;
+import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.event.IModBusEvent;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.event.lifecycle.ParallelDispatchEvent;
@@ -154,5 +157,22 @@ class ForgeOfficialApiShapeTest {
                 FMLJavaModLoadingContext.class));
         assertNotNull(FMLJavaModLoadingContext.class.getConstructor(
                 ModContainer.class, IEventBus.class));
+    }
+
+    @Test
+    void configRegistrationExposesOfficialIConfigSpecDescriptors() throws Exception {
+        assertTrue(IConfigSpec.class.isAssignableFrom(ForgeConfigSpec.class));
+        assertEquals(void.class, ModLoadingContext.class.getMethod(
+                "registerConfig", ModConfig.Type.class, IConfigSpec.class)
+                .getReturnType());
+        assertNotNull(ModLoadingContext.class.getMethod("registerConfig",
+                ModConfig.Type.class, IConfigSpec.class, String.class));
+        assertEquals("toml", ModConfig.Type.COMMON.extension());
+        assertNotNull(ForgeConfigSpec.Builder.class.getMethod(
+                "comment", String.class));
+        assertNotNull(ForgeConfigSpec.Builder.class.getMethod(
+                "comment", String[].class));
+        assertNotNull(ForgeConfigSpec.Builder.class.getMethod(
+                "defineInRange", String.class, int.class, int.class, int.class));
     }
 }

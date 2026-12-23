@@ -8,7 +8,7 @@ v26.10-Alpha.2. It deliberately references **only** the extension's
 classes — so it runs on a genuine obfuscated 1.21.4 client and exercises
 @Mod discovery, lifecycle events, DeferredRegister, priority/cancel bus,
 command window, payload delivery and config persistence. It is re-run as a
-regression probe on v26.10-Alpha.6 alongside `officialforge`.
+regression probe on v26.10-Alpha.7 alongside `officialforge`.
 
 ## Alpha.6 official Forge 1.21.4 binary probe — `OfficialForgeMod.java`
 
@@ -16,7 +16,7 @@ regression probe on v26.10-Alpha.6 alongside `officialforge`.
 Alpha.6. It is compiled against the official Forge 54.1.6 artifacts plus the
 real Minecraft 1.21.4 srg jar (never against Aprism's shim) and is dropped
 unchanged into `forge-mods/`. Unlike Alpha.4's raw probe, its bytecode contains
-Mojang-named `net/minecraft/*` references, which the Aprism `v26.10-Alpha.3`
+Mojang-named `net/minecraft/*` references, which the Aprism `v26.10-Alpha.4`
 core agent remaps to the obfuscated runtime. It also calls the inherited
 `Block.properties()` method (owner `Block`, declared on `BlockBehaviour`) to
 exercise superclass-chain member resolution. It exercises:
@@ -115,12 +115,14 @@ forgelive regression entry still reads back `64`, `1.5`, `6.0`. The
 Bounded claim: this proves the listed named `Item` / `Block` bytecode remap
 (including inherited `Block.properties()`), exact-instance registration and
 prior lifecycle/event-bus and raw content surfaces only. Named remap resolves
-declared owner members first and then superclass-chain members; interface
-hierarchies are not traversed, and unresolved hierarchy fails closed. Official
+declared owner members first, then the runtime superclass + interface hierarchy
+(interface/superinterface traversal is unit-tested; this probe exercises the
+superclass `properties()` call); unresolved hierarchy fails closed. Official
 Forge mods that rely on other Minecraft named APIs, SRG names on this target,
 unsupported MC-typed `DeferredRegister` overloads,
-`RegistryObject.getId/getKey/getHolder`, `SimpleChannel` or night-config
-`ForgeConfigSpec` are not proven by this probe and remain future cuts.
+`RegistryObject.getId/getKey/getHolder`, `SimpleChannel`, full nightconfig
+`IConfigSpec` / `ForgeConfigSpec`, `BuildCreativeModeTabContentsEvent` or
+`@Mod.EventBusSubscriber` are not proven by this probe and remain future cuts.
 
 ## Alpha.6 official Forge 1.20.1 named-class + SRG probe — `OfficialForgeSrgMod.java`
 
@@ -129,7 +131,7 @@ binary probe for Alpha.6. It is compiled against the official Forge 47.4.32
 jars plus the real Minecraft 1.20.1 srg jar; its bytecode uses Mojang named
 classes and SRG member names (`m_41487_`, `m_41459_`, `m_284310_`, `m_60913_`,
 `m_7705_`, `m_7325_`) and calls the inherited `Block.m_60589_()` declared on
-`BlockBehaviour`. The runtime launch needs core `v26.10-Alpha.3` with both
+`BlockBehaviour`. The runtime launch needs core `v26.10-Alpha.4` with both
 `officialMappings=<1.20.1-client.txt>` and
 `srgMappings=<1.20.1-joined.tsrg>`.
 
@@ -176,16 +178,18 @@ registry`, `block property readback: 'officialforge:probe_block'
 destroyTime=2.25 explosionResistance=7.5`, and `Loaded 2, failed 0`.
 Missing blockstate/model warnings for the probe are expected.
 
-Launch 1.20.1 with core `v26.10-Alpha.3`:
+Launch 1.20.1 with core `v26.10-Alpha.4`:
 
 ```text
---javaagent:Aprism-v26.10-Alpha.3-JE-26.2.jar=aprismVersion=v26.10-Alpha.3;mcEdit=JE;mcVersion=1.20.1;side=client;gameRoot=<instance>;officialMappings=<1.20.1-client.txt>;srgMappings=<1.20.1-joined.tsrg>
+--javaagent:Aprism-v26.10-Alpha.4-JE-26.2.jar=aprismVersion=v26.10-Alpha.4;mcEdit=JE;mcVersion=1.20.1;side=client;gameRoot=<instance>;officialMappings=<1.20.1-client.txt>;srgMappings=<1.20.1-joined.tsrg>
 ```
 
 Bounded claim: only the listed named-class + SRG member surface (content item /
 block construction, property getters, inherited `m_60589_`) is live-proven on
-1.20.1 / Forge 47.4.32. Old SRG class names, interface hierarchy traversal,
-arbitrary 1.20.1 Forge APIs and other Forge versions remain unclaimed.
+1.20.1 / Forge 47.4.32. Old SRG class names, arbitrary 1.20.1 Forge APIs,
+unsupported MC-typed Forge descriptors and other Forge versions remain
+unclaimed. Interface hierarchy traversal exists in core and is unit-tested,
+but this probe does not contain an interface-owned inherited call.
 
 
 ## Compile the Alpha.2 shim coverage probe
@@ -195,10 +199,10 @@ From the repository root (after building the extension jar):
 ```powershell
 $core = "..\Aprism"
 $cp = @(
-  "build\libs\AprismRefract-Forge-Support-v26.10-Alpha.6.jar",
-  "$core\aprism-api\build\libs\aprism-api-v26.10-Alpha.3.jar",
-  "$core\aprism-loader-core\build\libs\aprism-loader-core-v26.10-Alpha.3.jar",
-  "$core\aprism-manifest\build\libs\aprism-manifest-v26.10-Alpha.3.jar"
+  "build\libs\AprismRefract-Forge-Support-v26.10-Alpha.7.jar",
+  "$core\aprism-api\build\libs\aprism-api-v26.10-Alpha.4.jar",
+  "$core\aprism-loader-core\build\libs\aprism-loader-core-v26.10-Alpha.4.jar",
+  "$core\aprism-manifest\build\libs\aprism-manifest-v26.10-Alpha.4.jar"
 ) -join ';'
 javac --release 21 -cp $cp -d build\live-test\classes live-test\ForgeLiveMod.java
 ```
@@ -209,14 +213,14 @@ package `build\live-test\classes\forgelive\*.class` + the toml as
 
 ## Run (Minecraft 1.21.4)
 
-Launch with the Aprism `v26.10-Alpha.3` agent, Intermediary + official
+Launch with the Aprism `v26.10-Alpha.4` agent, Intermediary + official
 mappings, and explicitly pass `side=client` (required for the client lifecycle
 dispatch on remapped obfuscated 1.21.4 in this environment):
 
 <!-- Gi tH  u   b  @ A   pr is   m  L   a  b | A   p   ri   s m   L a  b @ St a rs  a  i l   s  C  l  o   v   e  r -->
 
 ```text
---javaagent:Aprism-v26.10-Alpha.3-JE-26.2.jar=aprismVersion=v26.10-Alpha.3;mcEdit=JE;mcVersion=1.21.4;side=client;gameRoot=<instance>;mappings=<1.21.4.tiny>;officialMappings=<1.21.4-client.txt>
+--javaagent:Aprism-v26.10-Alpha.4-JE-26.2.jar=aprismVersion=v26.10-Alpha.4;mcEdit=JE;mcVersion=1.21.4;side=client;gameRoot=<instance>;mappings=<1.21.4.tiny>;officialMappings=<1.21.4-client.txt>
 ```
 
 With both probes loaded, expected host lines are `Loaded 3, failed 0`,
