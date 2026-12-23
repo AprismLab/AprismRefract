@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.EventPriority;
@@ -28,6 +29,7 @@ import net.minecraftforge.eventbus.api.IEventBusInvokeDispatcher;
 import net.minecraftforge.fml.ModContainer;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.ModLoadingStage;
+import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.IConfigSpec;
 import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.event.IModBusEvent;
@@ -203,5 +205,16 @@ class ForgeOfficialApiShapeTest {
                 "register", ResourceKey.class, Object.class));
         assertNotNull(RegisterEvent.RegisterHelper.class.getMethod(
                 "register", ResourceLocation.class, Object.class));
+    }
+
+    @Test
+    void eventBusSubscriberAnnotationMatchesOfficialShape() throws Exception {
+        assertNotNull(Mod.EventBusSubscriber.class.getMethod("value"));
+        assertNotNull(Mod.EventBusSubscriber.class.getMethod("modid"));
+        assertNotNull(Mod.EventBusSubscriber.class.getMethod("bus"));
+        assertEquals(Dist[].class, Mod.EventBusSubscriber.class.getMethod("value")
+                .getReturnType());
+        assertEquals("FORGE", Mod.EventBusSubscriber.Bus.FORGE.name());
+        assertEquals("MOD", Mod.EventBusSubscriber.Bus.MOD.name());
     }
 }

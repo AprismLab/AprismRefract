@@ -1,6 +1,7 @@
 package com.aprism.refract.forge;
 
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -181,12 +182,19 @@ public final class ForgeEventBus implements IEventBus {
                 return;
             }
         }
-        Class<?> clazz = target.getClass();
+        // Alpha.9: Class targets register static @SubscribeEvent methods
+        // (used by @Mod.EventBusSubscriber discovery).
+        boolean classTarget = target instanceof Class<?>;
+        Class<?> clazz = classTarget ? (Class<?>) target : target.getClass();
+        Object receiver = classTarget ? null : target;
         for (Class<?> current = clazz; current != null && current != Object.class;
                 current = current.getSuperclass()) {
             for (Method method : current.getDeclaredMethods()) {
                 SubscribeEvent annotation = method.getAnnotation(SubscribeEvent.class);
                 if (annotation == null) {
+                    continue;
+                }
+                if (classTarget && !Modifier.isStatic(method.getModifiers())) {
                     continue;
                 }
                 Class<?>[] params = method.getParameterTypes();
@@ -199,7 +207,7 @@ public final class ForgeEventBus implements IEventBus {
                 Class<?> eventType = params[0];
                 Consumer<Object> wrapper = event -> {
                     try {
-                        method.invoke(target, event);
+                        method.invoke(receiver, event);
                     } catch (ReflectiveOperationException e) {
                         Throwable cause = e.getCause() != null ? e.getCause() : e;
                         throw new RuntimeException("@SubscribeEvent method "

@@ -21,7 +21,9 @@ import org.junit.jupiter.api.io.TempDir;
 import com.aprism.api.AprismPhase;
 import com.aprism.loader.LoadedModContainer;
 import com.aprism.manifest.AprismManifest;
+import com.aprism.refract.forge.test.ForgeBusSubscriber;
 import com.aprism.refract.forge.test.ForgeRecordingMod;
+import com.aprism.refract.forge.test.ModBusSubscriber;
 
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.RegisterCommandsEvent;
@@ -109,6 +111,23 @@ class ForgeEntrypointHandlerTest {
     }
 
     @Test
+    void eventBusSubscriberClassesAreDiscoveredAndRegistered() throws IOException {
+        ModBusSubscriber.reset();
+        ForgeBusSubscriber.reset();
+        ForgeEventBus global = new ForgeEventBus();
+        MinecraftForge.setEventBus(global);
+
+        LoadedModContainer c = container(writeModJar("forgemod",
+                ForgeRecordingMod.class, ModBusSubscriber.class,
+                ForgeBusSubscriber.class), "forgemod");
+        handler.invoke(c, AprismPhase.INIT);
+        assertThat(ModBusSubscriber.SETUP_COUNT.get()).isEqualTo(1);
+
+        handler.invoke(c, AprismPhase.SETUP);
+        assertThat(ForgeBusSubscriber.COMMANDS_COUNT.get()).isEqualTo(1);
+    }
+
+    @Test
     void nonInitPhasesAreNoOps() throws IOException {
         LoadedModContainer c = container(writeModJar("forgemod"), "forgemod");
         handler.invoke(c, AprismPhase.PREINIT);
@@ -143,6 +162,10 @@ class ForgeEntrypointHandlerTest {
 
     /** Writes a mod jar with the real Forge {@code @Mod} class bytes embedded. */
     private Path writeModJar(String modId) throws IOException {
+        return writeModJar(modId, ForgeRecordingMod.class);
+    }
+
+    private Path writeModJar(String modId, Class<?>... classes) throws IOException {
         Path jar = tempDir.resolve(modId + ".jar");
         String toml = """
                 modLoader="javafml"
@@ -157,13 +180,14 @@ class ForgeEntrypointHandlerTest {
             zos.putNextEntry(new ZipEntry("META-INF/mods.toml"));
             zos.write(toml.getBytes(StandardCharsets.UTF_8));
             zos.closeEntry();
-            String classPath = MOD_CLASS.replace('.', '/') + ".class";
-            zos.putNextEntry(new ZipEntry(classPath));
-            try (InputStream in = ForgeRecordingMod.class.getResourceAsStream(
-                    "ForgeRecordingMod.class")) {
-                zos.write(in.readAllBytes());
+            for (Class<?> clazz : classes) {
+                String classPath = clazz.getName().replace('.', '/') + ".class";
+                zos.putNextEntry(new ZipEntry(classPath));
+                try (InputStream in = clazz.getClassLoader().getResourceAsStream(classPath)) {
+                    zos.write(in.readAllBytes());
+                }
+                zos.closeEntry();
             }
-            zos.closeEntry();
         }
         return jar;
     }

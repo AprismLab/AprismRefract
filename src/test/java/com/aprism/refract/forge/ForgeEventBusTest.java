@@ -51,6 +51,34 @@ class ForgeEventBusTest {
         }
     }
 
+    static final class StaticListener {
+        static final List<String> seen = new ArrayList<>();
+
+        @SubscribeEvent
+        public static void onStatic(ProbeEvent event) {
+            seen.add("static");
+        }
+
+        @SubscribeEvent
+        public void ignoredInstanceMethod(ProbeEvent event) {
+            seen.add("instance");
+        }
+    }
+
+    @Test
+    void classTargetRegistersOnlyStaticSubscribeEventMethodsAndUnregisters() {
+        StaticListener.seen.clear();
+        ForgeEventBus bus = new ForgeEventBus();
+        bus.register(StaticListener.class);
+        bus.register(StaticListener.class); // idempotent per class target
+        assertFalse(bus.post(new ProbeEvent()));
+        assertEquals(List.of("static"), StaticListener.seen);
+
+        bus.unregister(StaticListener.class);
+        bus.post(new ProbeEvent());
+        assertEquals(List.of("static"), StaticListener.seen);
+    }
+
     @Test
     void listenersRunInPriorityOrderAndRegistrationOrderWithinPriority() {
         ForgeEventBus bus = new ForgeEventBus();

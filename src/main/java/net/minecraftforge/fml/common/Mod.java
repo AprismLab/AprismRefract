@@ -7,6 +7,8 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
+import net.minecraftforge.api.distmarker.Dist;
+
 /**
  * Forge API shim: the {@code @Mod} annotation that marks a Forge mod's
  * entrypoint class. Bundled with the Forge-Support extension (.aep) so that
@@ -38,4 +40,30 @@ public @interface Mod {
      * @return the mod id
      */
     String value();
+
+    /**
+     * Marks a class whose static {@code @SubscribeEvent} methods should be
+     * registered on the MOD or FORGE event bus (v26.10-Alpha.9). Matches the
+     * official Forge annotation defaults: both distribution sides, empty
+     * modid (all mods) and the FORGE bus unless overridden.
+     */
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target(ElementType.TYPE)
+    @interface EventBusSubscriber {
+
+        /** Distribution sides this subscriber applies to. */
+        Dist[] value() default {Dist.CLIENT, Dist.DEDICATED_SERVER};
+
+        /** Owning mod id, or empty to match any mod during discovery. */
+        String modid() default "";
+
+        /** Target event bus. */
+        Bus bus() default Bus.FORGE;
+
+        /** Forge event bus selection for {@link EventBusSubscriber}. */
+        enum Bus {
+            FORGE,
+            MOD
+        }
+    }
 }

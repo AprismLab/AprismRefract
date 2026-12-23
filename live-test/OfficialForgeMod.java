@@ -11,6 +11,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -179,5 +180,21 @@ public class OfficialForgeMod {
 
     private void onSetupLow(FMLCommonSetupEvent event) {
         System.out.println("[officialforge] LOW receiveCanceled listener setup phase=" + event.getPhase());
+    }
+
+    @Mod.EventBusSubscriber(modid = "officialforge", bus = Mod.EventBusSubscriber.Bus.MOD)
+    public static class ModBusSubscribers {
+        @SubscribeEvent
+        public static void onSetup(FMLCommonSetupEvent event) {
+            System.out.println("[officialforge] subscriber MOD setup phase=" + event.getPhase());
+        }
+    }
+
+    @Mod.EventBusSubscriber(modid = "officialforge", bus = Mod.EventBusSubscriber.Bus.FORGE)
+    public static class ForgeBusSubscribers {
+        @SubscribeEvent
+        public static void onCommands(RegisterCommandsEvent event) {
+            System.out.println("[officialforge] subscriber FORGE commands");
+        }
     }
 }

@@ -10,6 +10,7 @@ import com.aprism.api.AprismPhase;
 import com.aprism.loader.LoadedModContainer;
 import com.aprism.loader.loaderext.LoaderEntrypointHandler;
 
+import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.eventbus.api.Event;
@@ -17,6 +18,7 @@ import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.ModContainer;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import net.minecraftforge.fml.loading.FMLEnvironment;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent;
 import net.minecraftforge.fml.event.lifecycle.InterModEnqueueEvent;
@@ -121,6 +123,7 @@ public final class ForgeEntrypointHandler implements LoaderEntrypointHandler {
                 container.setInstance(instance);
                 BUS_MAP.put(container, bus);
                 commandsEventPosted = false;
+                registerEventSubscribers(container, bus);
                 // Alpha.8: direct RegisterEvent.register(String, T) helpers
                 // resolve the owning mod id through the active context.
                 ModLoadingContext.enter(new ModContainer(container.getId()), bus);
@@ -139,6 +142,50 @@ public final class ForgeEntrypointHandler implements LoaderEntrypointHandler {
             }
         } else {
             fireLifecycleEvent(container, new FMLCommonSetupEvent());
+        }
+    }
+
+    /**
+     * Registers classes annotated with {@code @Mod.EventBusSubscriber} on the
+     * selected bus (v26.10-Alpha.9). MOD subscribers use the mod bus; FORGE
+     * subscribers use the global bus when installed. Distribution-side filters
+     * come from the annotation's Dist[] value (default both sides).
+     */
+    private void registerEventSubscribers(LoadedModContainer container,
+            ForgeEventBus modBus) {
+        List<ForgeEntrypointBridge.EventBusSubscriberClass> subscribers;
+        try {
+            subscribers = ForgeEntrypointBridge.findEventBusSubscribers(
+                    container.getSourcePath(), container.getId());
+        } catch (RuntimeException failure) {
+            LOG.log(Level.WARNING, "Failed to scan @Mod.EventBusSubscriber for "
+                    + container.getId(), failure);
+            return;
+        }
+        String side = FMLEnvironment.dist == Dist.DEDICATED_SERVER
+                ? "DEDICATED_SERVER" : "CLIENT";
+        for (ForgeEntrypointBridge.EventBusSubscriberClass subscriber : subscribers) {
+            if (!subscriber.dists().isEmpty() && !subscriber.dists().contains(side)) {
+                continue;
+            }
+            try {
+                Class<?> subscriberClass = Class.forName(subscriber.className(), true,
+                        getClass().getClassLoader());
+                if ("MOD".equalsIgnoreCase(subscriber.bus())) {
+                    modBus.register(subscriberClass);
+                } else {
+                    IEventBus global = MinecraftForge.EVENT_BUS;
+                    if (global == null) {
+                        LOG.warning("FORGE bus unavailable for @Mod.EventBusSubscriber "
+                                + subscriber.className());
+                        continue;
+                    }
+                    global.register(subscriberClass);
+                }
+            } catch (ClassNotFoundException | LinkageError failure) {
+                LOG.log(Level.WARNING, "Failed to register @Mod.EventBusSubscriber "
+                        + subscriber.className(), failure);
+            }
         }
     }
 

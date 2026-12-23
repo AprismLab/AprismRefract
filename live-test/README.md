@@ -8,7 +8,7 @@ v26.10-Alpha.2. It deliberately references **only** the extension's
 classes — so it runs on a genuine obfuscated 1.21.4 client and exercises
 @Mod discovery, lifecycle events, DeferredRegister, priority/cancel bus,
 command window, payload delivery and config persistence. It is re-run as a
-regression probe on v26.10-Alpha.8 alongside `officialforge`.
+regression probe on v26.10-Alpha.9 alongside `officialforge`.
 
 ## Alpha.6 official Forge 1.21.4 binary probe — `OfficialForgeMod.java`
 
@@ -40,6 +40,8 @@ exercise superclass-chain member resolution. It exercises:
   inherited `Block.properties()` and `RegistryObject<T>` helpers (`isPresent`,
   `get`, `orElse`, `orElseGet`, `ifPresent`, `filter`, `map`, `flatMap`,
   `lazyMap`, `stream`, `equals`).
+
+<!-- Git   H u   b@  A p  r  is m  L   a   b  |     A   p  rism   L   a b   @ S  t a   rs   ai l   sC   l   o  v er -->
 
 <!-- G  it H   u   b@  A  p   r   ismL a   b    |       Ap r  i s m L a   b  @S t  a  r  s   a  il s C  lov   e   r -->
 
@@ -98,6 +100,8 @@ Expected log markers:
 [officialforge] enqueueWork futureDone=true
 [officialforge] @SubscribeEvent FMLCommonSetupEvent count=1 phase=NORMAL
 [officialforge] LOW receiveCanceled listener setup phase=LOW
+[officialforge] subscriber MOD setup phase=NORMAL
+[officialforge] subscriber FORGE commands
 ```
 
 <!-- Gi   t  Hu b@ Ap ri  smL  a b | A p  rism   L a   b  @S   ta  rs a i   l   s  C lo  v  e   r -->
@@ -115,18 +119,20 @@ forgelive regression entry still reads back `64`, `1.5`, `6.0`. The
 
 Bounded claim: this proves the listed named `Item` / `Block` bytecode remap
 (including inherited `Block.properties()`), exact-instance registration,
-Alpha.8 MC-typed `DeferredRegister.create(ResourceKey, String)`,
+Alpha.9 MC-typed `DeferredRegister.create(ResourceKey, String)`,
 `RegistryObject.getId()/getKey()` and `RegisterEvent.register(...)` /
-`RegisterHelper` on the item path, and prior lifecycle/event-bus and raw
-content surfaces only. Named remap resolves
+`RegisterHelper` on the item path, Alpha.9 `@Mod.EventBusSubscriber` MOD and
+FORGE static subscriber discovery/registration, and prior lifecycle/event-bus
+and raw content surfaces only. Named remap resolves
 declared owner members first, then the runtime superclass + interface hierarchy
 (interface/superinterface traversal is unit-tested; this probe exercises the
 superclass `properties()` call); unresolved hierarchy fails closed. Official
 Forge mods that rely on other Minecraft named APIs, SRG names on this target,
-unsupported MC-typed `DeferredRegister` overloads,
-`RegistryObject.getId/getKey/getHolder`, `SimpleChannel`, full nightconfig
-`IConfigSpec` / `ForgeConfigSpec`, `BuildCreativeModeTabContentsEvent` or
-`@Mod.EventBusSubscriber` are not proven by this probe and remain future cuts.
+unsupported MC-typed `DeferredRegister` overloads, `RegistryObject.getHolder`,
+`SimpleChannel`, full nightconfig `IConfigSpec` / `ForgeConfigSpec` or
+`BuildCreativeModeTabContentsEvent` are not proven by this probe and remain
+future cuts. Subscriber classes with non-static `@SubscribeEvent` methods are
+not registered by class-target scanning.
 
 ## Alpha.6 official Forge 1.20.1 named-class + SRG probe — `OfficialForgeSrgMod.java`
 
@@ -139,6 +145,7 @@ classes and SRG member names (`m_41487_`, `m_41459_`, `m_284310_`, `m_60913_`,
 `officialMappings=<1.20.1-client.txt>` and
 `srgMappings=<1.20.1-joined.tsrg>`.
 
+<!-- Gi   t H  ub @ Apr ism  L ab |  A p ris mL ab  @S  t ars  a i  l s Clo ve  r -->
 
 ### Compile against official Forge 47.4.32 + 1.20.1 srg jar
 
@@ -174,6 +181,8 @@ Expected markers:
 [officialforge-srg] item constructed class=cfu maxStack=16
 [officialforge-srg] block constructed class=cpn descriptionId=block.minecraft.air lootTable=minecraft:blocks/air explosionResistance=7.5
 [officialforge-srg] postFlush itemPresent=true itemClass=cfu itemMaxStack=16 blockPresent=true blockClass=cpn blockDescriptionId=block.minecraft.air inheritedLootTable=minecraft:blocks/air blockExplosionResistance=7.5 keyItemPresent=true keyItemId=officialforge:key_item keyItemKey=ResourceKey[minecraft:item / officialforge:key_item] keyItemMaxStack=8
+[officialforge-srg] subscriber MOD setup phase=NORMAL
+[officialforge-srg] subscriber FORGE commands
 ```
 
 Host lines expected: `Content binding: 5/5 unit(s) bound to the live
@@ -190,10 +199,11 @@ Launch 1.20.1 with core `v26.10-Alpha.4`:
 ```
 
 Bounded claim: the listed named-class + SRG member surface (content item /
-block construction, property getters, inherited `m_60589_`) plus Alpha.8
+block construction, property getters, inherited `m_60589_`) plus Alpha.9
 MC-typed descriptors (`DeferredRegister.create(ResourceKey, String)`,
 `RegistryObject.getId()/getKey()`, `RegisterEvent.register(...)` and
-`RegisterHelper`) are live-proven on 1.20.1 / Forge 47.4.32 for the item
+`RegisterHelper`) and `@Mod.EventBusSubscriber` MOD/FORGE static subscriber
+registration are live-proven on 1.20.1 / Forge 47.4.32 for the item
 registry path. Old SRG class names, arbitrary 1.20.1 Forge APIs, unsupported
 MC-typed Forge descriptors, other registry kinds and other Forge versions remain
 unclaimed. Interface hierarchy traversal exists in core and is unit-tested,
@@ -207,7 +217,7 @@ From the repository root (after building the extension jar):
 ```powershell
 $core = "..\Aprism"
 $cp = @(
-  "build\libs\AprismRefract-Forge-Support-v26.10-Alpha.8.jar",
+  "build\libs\AprismRefract-Forge-Support-v26.10-Alpha.9.jar",
   "$core\aprism-api\build\libs\aprism-api-v26.10-Alpha.4.jar",
   "$core\aprism-loader-core\build\libs\aprism-loader-core-v26.10-Alpha.4.jar",
   "$core\aprism-manifest\build\libs\aprism-manifest-v26.10-Alpha.4.jar"

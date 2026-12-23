@@ -5,7 +5,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
@@ -89,5 +91,21 @@ public class OfficialForgeSrgMod {
                 + " keyItemId=" + KEY_ITEM.getId()
                 + " keyItemKey=" + KEY_ITEM.getKey()
                 + " keyItemMaxStack=" + KEY_ITEM.get().m_41459_());
+    }
+
+    @Mod.EventBusSubscriber(modid = "officialforge", bus = Mod.EventBusSubscriber.Bus.MOD)
+    public static class ModBusSubscribers {
+        @SubscribeEvent
+        public static void onSetup(FMLCommonSetupEvent event) {
+            System.out.println("[officialforge-srg] subscriber MOD setup phase=" + event.getPhase());
+        }
+    }
+
+    @Mod.EventBusSubscriber(modid = "officialforge", bus = Mod.EventBusSubscriber.Bus.FORGE)
+    public static class ForgeBusSubscribers {
+        @SubscribeEvent
+        public static void onCommands(RegisterCommandsEvent event) {
+            System.out.println("[officialforge-srg] subscriber FORGE commands");
+        }
     }
 }
