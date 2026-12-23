@@ -41,6 +41,8 @@ Fabric; use Forge or LiteLoader for those versions.
 | 1.20.6 | [21.0.0, 21.1.0) | `NeoForge-Support-A[26.0,28.0)-N[21.0.0,21.1.0)-JE-1.20.6.aep` |
 | 1.20.1 | [21.0.0, 21.1.0) | `NeoForge-Support-A[26.0,28.0)-N[21.0.0,21.1.0)-JE-1.20.1.aep` |
 
+<!-- G it   H  ub   @  Ap r i sm   L  ab | A  p  r   i s mL   ab@S   t a   rs ai l   s C   l   o  v  er -->
+
 NeoForge forked from Forge at MC 1.20.1. MC versions below 1.20.1 are not
 supported by NeoForge; use Forge for those versions.
 
@@ -48,25 +50,27 @@ supported by NeoForge; use Forge for those versions.
 
 | MC Version | Forge Loader Range | .aep Artifact |
 |---|---|---|
-| 1.21.4 | [54.0.0, 55.0.0) | `Forge-Support-A[26.0,28.0)-Fo[54.0.0,55.0.0)-JE-1.21.4.aep` — **live-validated in v26.10-Alpha.5 (official Forge binary lifecycle + named MC bytecode remap + exact-instance content probe; Forge 1.21.4-54.1.6)** |
-| 1.20.1 | [47.0.0, 48.0.0) | `Forge-Support-A[26.0,28.0)-Fo[47.0.0,48.0.0)-JE-1.20.1.aep` — packaging target, unverified live |
+| 1.21.4 | [54.0.0, 55.0.0) | `Forge-Support-A[26.0,28.0)-Fo[54.0.0,55.0.0)-JE-1.21.4.aep` — **live-validated in v26.10-Alpha.6 (official named bytecode + inherited member resolution + exact-instance content probe; Forge 1.21.4-54.1.6)** |
+| 1.20.1 | [47.0.0, 48.0.0) | `Forge-Support-A[26.0,28.0)-Fo[47.0.0,48.0.0)-JE-1.20.1.aep` — **live-validated in v26.10-Alpha.6 (official Forge 47.4.32 named-class + SRG-member probe with inherited SRG call; core `srgMappings` + `officialMappings`)** |
 | 1.16.5 | [36.0.0, 37.0.0) | `Forge-Support-A[26.0,28.0)-Fo[36.0.0,37.0.0)-JE-1.16.5.aep` — packaging target, unverified live |
 | 1.12.2 | [14.23.0, 14.24.0) | `Forge-Support-A[26.0,28.0)-Fo[14.23.0,14.24.0)-JE-1.12.2.aep` — packaging target, unverified live |
 | 1.11.2 | [13.20.0, 13.21.0) | `Forge-Support-A[26.0,28.0)-Fo[13.20.0,13.21.0)-JE-1.11.2.aep` — packaging target, unverified live |
 | 1.10.2 | [12.18.0, 12.19.0) | `Forge-Support-A[26.0,28.0)-Fo[12.18.0,12.19.0)-JE-1.10.2.aep` — packaging target, unverified live |
 | 1.8.9 | [11.15.0, 11.16.0) | `Forge-Support-A[26.0,28.0)-Fo[11.15.0,11.16.0)-JE-1.8.9.aep` — packaging target, unverified live |
 
-<!-- G   i  t   H   ub  @ A   p  r i   sm   Lab | A pr i s   mLa  b   @   S   t   ar  s  ai  l   s   C  love   r -->
 
 Note: Forge has no official builds for MC 26.x (NeoForge forked at 1.20.1);
-MC 26.x users should prefer NeoForge. In v26.10-Alpha.5 only JE 1.21.4 with
-Forge 54.x is live-validated (including the official Forge binary lifecycle/
-event-bus probe and named `Item`/`Block` construction through `DeferredRegister`
-with exact-instance registration; named remap is declared-owner only and does
-not cover inherited member hierarchies or SRG names); the older rows above are
-packaging targets and are not claimed as live-verified.
+MC 26.x users should prefer NeoForge. In v26.10-Alpha.6 JE 1.21.4 with Forge
+54.x and JE 1.20.1 with Forge 47.x are live-validated (named 1.21.4 probe with
+inherited `Block.properties()` resolution; 1.20.1 named-class + TSRG v2
+SRG-member probe with inherited `m_60589_` and exact item/block readback).
+Inheritance traversal is superclass-only; SRG mapping requires official
+mappings and covers TSRG v2 member names with named classes only. The older
+rows above are packaging targets and are not claimed as live-verified.
+
 
 ## Quilt (loader key `Q`)
+
 
 | MC Version | Quilt Loader Range | .aep Artifact |
 |---|---|---|
@@ -91,6 +95,8 @@ layer.
 | 1.10.2 | [1.10.0, 1.11.0) | `LiteLoader-Support-A[26.0,28.0)-L[1.10.0,1.11.0)-JE-1.10.2.aep` |
 | 1.8.9 | [1.8.0, 1.9.0) | `LiteLoader-Support-A[26.0,28.0)-L[1.8.0,1.9.0)-JE-1.8.9.aep` |
 
+<!-- G  it  H   u  b@   A   pr ism   L ab | A p  r   i   smL  a   b @  St  a r   s   a  i   ls   C  l   o  ver -->
+
 LiteLoader supports MC 1.7.10 through 1.12.2 only. It does not support MC
 1.14+ or 26.x.
 
@@ -101,19 +107,21 @@ LiteLoader supports MC 1.7.10 through 1.12.2 only. It does not support MC
 | 26.2 | Yes | Yes | No | Yes | No |
 | 26.1.2 | Yes | Yes | No | Yes | No |
 | 1.21.10 | Yes | Yes | No | Yes | No |
-| 1.21.4 | Yes | Yes | Yes (live in Alpha.5) | Yes | No |
+| 1.21.4 | Yes | Yes | Yes (live in Alpha.6) | Yes | No |
 | 1.20.6 | Yes | Yes | No | Yes | No |
-| 1.20.1 | Yes | Yes | (packaging) | Yes | No |
+| 1.20.1 | Yes | Yes | Yes (live in Alpha.6) | Yes | No |
 | 1.16.5 | Yes | No | (packaging) | Yes | No |
 | 1.12.2 | No | No | (packaging) | No | Yes |
 | 1.11.2 | No | No | (packaging) | No | Yes |
 | 1.10.2 | No | No | (packaging) | No | Yes |
 | 1.8.9 | No | No | (packaging) | No | Yes |
 
-<!-- Git  H u b   @   Apr i  s m L   ab | A p   r  i  s mL   a   b  @ S tar   s a   i  l  sC l   ov e  r -->
 
 Total .aep variants: 7 (Fabric) + 6 (NeoForge) + 7 (Forge) + 7 (Quilt)
 + 4 (LiteLoader) = **31 variants**.
 
-<!-- G   itH u  b   @  A  p r  i  s  m   L  a  b | A p  r is mL a  b   @ St  a  r   sa il   s   C   l   o   ver -->
+
+
+
+<!-- G  i  tH  ub @   A   p  r   is m La b | A  p  ris m L  a  b  @S   t  a   rs   a ils C   l   o   v   e   r -->
 

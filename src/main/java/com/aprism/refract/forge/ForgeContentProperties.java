@@ -10,13 +10,14 @@ import com.aprism.loader.contentbind.OfficialMappings;
 /**
  * Reads item/block properties from a real official-named Minecraft instance
  * constructed by a Forge mod, translating official Mojang names through the
- * active runtime mappings (v26.10-Alpha.5).
+ * active runtime mappings (v26.10-Alpha.5/6).
  *
- * <p>This is property extraction for the host's typed-content records, not an
- * exact-instance handoff: the host still constructs its own live item/block
- * from the extracted values. When mappings or the expected MC object are
- * absent (for example raw token probes or no-remap profiles), callers keep
- * their defaults.
+ * <p>Supports both the 1.21.4 named methods ({@code getDefaultMaxStackSize},
+ * {@code defaultDestroyTime}) and the 1.20.1 named/SRG layouts
+ * ({@code getMaxStackSize} and the {@code BlockBehaviour.properties} /
+ * {@code destroyTime} field pair). When mappings or the expected MC object
+ * are absent (for example raw token probes or no-remap profiles), callers
+ * keep their defaults.
  */
 public final class ForgeContentProperties {
 
@@ -24,6 +25,8 @@ public final class ForgeContentProperties {
     private static final String BLOCK = "net.minecraft.world.level.block.Block";
     private static final String BLOCK_BEHAVIOUR =
             "net.minecraft.world.level.block.state.BlockBehaviour";
+    private static final String BLOCK_PROPERTIES =
+            "net.minecraft.world.level.block.state.BlockBehaviour$Properties";
 
     private ForgeContentProperties() {
     }
@@ -36,17 +39,20 @@ public final class ForgeContentProperties {
         if (mappings == null || !isA(value.getClass(), mappings.runtimeName(ITEM))) {
             return fallback;
         }
-        try {
-            String methodName = mappings.runtimeMethodName(
-                    ITEM, "getDefaultMaxStackSize");
-            Method method = value.getClass().getMethod(methodName);
-            Object result = method.invoke(value);
-            if (result instanceof Integer maxStack
-                    && maxStack >= 1 && maxStack <= 64) {
-                return maxStack;
+        for (String officialMethod : new String[] {
+                "getDefaultMaxStackSize", "getMaxStackSize"}) {
+            try {
+                String methodName = mappings.runtimeMethodName(
+                        ITEM, officialMethod, new String[0]);
+                Method method = value.getClass().getMethod(methodName);
+                Object result = method.invoke(value);
+                if (result instanceof Integer maxStack
+                        && maxStack >= 1 && maxStack <= 64) {
+                    return maxStack;
+                }
+            } catch (ReflectiveOperationException | RuntimeException ignored) {
+                // Try the next known version layout, then fall back.
             }
-        } catch (ReflectiveOperationException | RuntimeException ignored) {
-            // Fall back to the probe default when reflective readback fails.
         }
         return fallback;
     }
@@ -62,15 +68,39 @@ public final class ForgeContentProperties {
         }
         float hardness = fallbackHardness;
         float resistance = fallbackResistance;
+        boolean hardnessRead = false;
         try {
             String methodName = mappings.runtimeMethodName(
-                    BLOCK_BEHAVIOUR, "defaultDestroyTime");
+                    BLOCK_BEHAVIOUR, "defaultDestroyTime", new String[0]);
             Object result = value.getClass().getMethod(methodName).invoke(value);
             if (result instanceof Float f) {
                 hardness = f;
+                hardnessRead = true;
             }
         } catch (ReflectiveOperationException | RuntimeException ignored) {
-            // Keep fallback hardness.
+            // Fall back to the 1.20.1 properties.destroyTime field layout.
+        }
+        if (!hardnessRead) {
+            try {
+                ClassLoader loader = value.getClass().getClassLoader();
+                Class<?> behaviour = Class.forName(
+                        mappings.runtimeName(BLOCK_BEHAVIOUR), false, loader);
+                Field propertiesField = behaviour.getDeclaredField(
+                        mappings.runtimeFieldName(BLOCK_BEHAVIOUR, "properties"));
+                propertiesField.setAccessible(true);
+                Object properties = propertiesField.get(value);
+                if (properties != null) {
+                    Class<?> propertiesType = Class.forName(
+                            mappings.runtimeName(BLOCK_PROPERTIES), false, loader);
+                    Field destroyTime = propertiesType.getDeclaredField(
+                            mappings.runtimeFieldName(BLOCK_PROPERTIES,
+                                    "destroyTime"));
+                    destroyTime.setAccessible(true);
+                    hardness = destroyTime.getFloat(properties);
+                }
+            } catch (ReflectiveOperationException | RuntimeException ignored) {
+                // Keep fallback hardness.
+            }
         }
         try {
             ClassLoader loader = value.getClass().getClassLoader();

@@ -25,13 +25,15 @@ import net.minecraftforge.registries.RegistryObject;
 
 //GitHub@AprismLab | AprismLab@StarsailsClover
 /**
- * Official Forge 1.21.4 binary probe for v26.10-Alpha.5. This source is
+ * Official Forge 1.21.4 binary probe for v26.10-Alpha.6. This source is
  * compiled ONLY against official Forge 54.1.6 jars plus the real Minecraft
  * 1.21.4 srg jar for named-type resolution; the srg jar is NOT on the live
  * runtime classpath. It exercises official FML lifecycle/event-bus surfaces
  * and constructs real named {@code Item}/{@code Block} instances through
  * official {@code DeferredRegister}, {@code ResourceKey}, {@code ResourceLocation}
- * and {@code Registries} bytecode references.
+ * and {@code Registries} bytecode references. The {@code block.properties()}
+ * call exercises inherited member resolution (owner {@code Block}, method
+ * declared on {@code BlockBehaviour}).
  */
 @Mod("officialforge")
 public class OfficialForgeMod {
@@ -60,6 +62,7 @@ public class OfficialForgeMod {
                 .strength(2.25F, 7.5F).setId(key));
         System.out.println("[officialforge] named block constructed class="
                 + block.getClass().getName()
+                + " inheritedProperties=" + block.properties()
                 + " explosionResistance=" + block.getExplosionResistance());
         return block;
     });
@@ -126,6 +129,7 @@ public class OfficialForgeMod {
                 + " itemMaxStack=" + item.getDefaultMaxStackSize()
                 + " blockPresent=" + PROBE_BLOCK.isPresent()
                 + " blockClass=" + block.getClass().getName()
+                + " inheritedProperties=" + block.properties()
                 + " blockExplosionResistance=" + block.getExplosionResistance()
                 + " entries=" + ITEMS.getEntries().size()
                 + " streamCount=" + PROBE_ITEM.stream().count()

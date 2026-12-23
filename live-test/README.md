@@ -8,16 +8,18 @@ v26.10-Alpha.2. It deliberately references **only** the extension's
 classes — so it runs on a genuine obfuscated 1.21.4 client and exercises
 @Mod discovery, lifecycle events, DeferredRegister, priority/cancel bus,
 command window, payload delivery and config persistence. It is re-run as a
-regression probe on v26.10-Alpha.5 alongside `officialforge`.
+regression probe on v26.10-Alpha.6 alongside `officialforge`.
 
-## Alpha.5 official Forge binary probe — `OfficialForgeMod.java`
+## Alpha.6 official Forge 1.21.4 binary probe — `OfficialForgeMod.java`
 
 `OfficialForgeMod.java` is the **official Forge 1.21.4 binary** probe for
-Alpha.5. It is compiled against the official Forge 54.1.6 artifacts plus the
+Alpha.6. It is compiled against the official Forge 54.1.6 artifacts plus the
 real Minecraft 1.21.4 srg jar (never against Aprism's shim) and is dropped
 unchanged into `forge-mods/`. Unlike Alpha.4's raw probe, its bytecode contains
-Mojang-named `net/minecraft/*` references, which the Aprism `v26.10-Alpha.2`
-core agent remaps to the obfuscated runtime. It exercises:
+Mojang-named `net/minecraft/*` references, which the Aprism `v26.10-Alpha.3`
+core agent remaps to the obfuscated runtime. It also calls the inherited
+`Block.properties()` method (owner `Block`, declared on `BlockBehaviour`) to
+exercise superclass-chain member resolution. It exercises:
 
 - `(FMLJavaModLoadingContext)` constructor injection + `getModEventBus()`;
 - `IEventBus.addListener(Consumer)`, `(EventPriority, Consumer)`,
@@ -34,19 +36,22 @@ core agent remaps to the obfuscated runtime. It exercises:
   .setId(key)` and `BlockBehaviour.Properties.of().strength(2.25F, 7.5F)
   .setId(key)`, with `ResourceKey.create(Registries.ITEM/BLOCK,
   ResourceLocation.fromNamespaceAndPath(...))`;
-- named property getters (`getDefaultMaxStackSize`, `getExplosionResistance`)
-  and `RegistryObject<T>` helpers (`isPresent`, `get`, `orElse`, `orElseGet`,
-  `ifPresent`, `filter`, `map`, `flatMap`, `lazyMap`, `stream`, `equals`).
+- named property getters (`getDefaultMaxStackSize`, `getExplosionResistance`),
+  inherited `Block.properties()` and `RegistryObject<T>` helpers (`isPresent`,
+  `get`, `orElse`, `orElseGet`, `ifPresent`, `filter`, `map`, `flatMap`,
+  `lazyMap`, `stream`, `equals`).
 
-<!-- G  i t H  u b@ A p  r  ismL   a  b | A p   r is  m Lab  @  St ar   sa il sC   l o  v  er -->
 
 ### Compile against official Forge 54.1.6 + compile-time MC srg jar
+
+<!-- G   i  tH ub   @A   p  ri s   m   La  b | A p r   i  s  m  L ab   @   S t   a r  s   a i   l   sC   l   ov   e  r -->
 
 Set `$mdlLibs` to your MDL/Forge library cache. The five jars below are the
 official universal/FML/eventbus artifacts; the real Minecraft 1.21.4 srg jar
 is added **only at compile time** so `javac` resolves official Minecraft named
 types (`Item`, `Block`, `ResourceKey`, `ResourceLocation`, `Registries`) and
 the `DeferredRegister` overloads. No Aprism jar or shim is on this classpath.
+
 
 ```powershell
 $mdlLibs = "$env:LOCALAPPDATA\mdl\libraries\net\minecraftforge"
@@ -65,6 +70,7 @@ javap -v -p -cp build\live-test\officialforge\classes officialforge.OfficialForg
 # Expected: named MC references are present (they are remapped at runtime).
 ```
 
+
 Add `META-INF/mods.toml` with `modLoader="javafml"`,
 `loaderVersion="[54,)"`, `modId="officialforge"` and `version="1.0.0"`, then
 package the classes + toml into `officialforge-1.0.0.jar` and place it in
@@ -82,17 +88,18 @@ Expected log markers:
 [officialforge] post-custom-event done
 [officialforge] content RegisterEvent preFlush itemPresent=false itemAbsent=true entries=1
 [officialforge] named item constructed class=cwm maxStack=16
-[officialforge] named block constructed class=djn explosionResistance=7.5
+[officialforge] named block constructed class=djn inheritedProperties=dwx$d@... explosionResistance=7.5
 [officialforge] HIGH listener setup phase=HIGH
 [officialforge] addListener(Consumer) setup phase=NORMAL
-[officialforge] content postFlush itemPresent=true itemClass=cwm itemMaxStack=16 blockPresent=true blockClass=djn blockExplosionResistance=7.5 entries=1 streamCount=1 ifPresent=true filterMatch=true filterMiss=false mappedMaxStack=16 flatMapped=64 lazyMapped=17 equalsEntry=true
+[officialforge] content postFlush itemPresent=true itemClass=cwm itemMaxStack=16 blockPresent=true blockClass=djn inheritedProperties=dwx$d@... blockExplosionResistance=7.5 entries=1 streamCount=1 ifPresent=true filterMatch=true filterMiss=false mappedMaxStack=16 flatMapped=64 lazyMapped=17 equalsEntry=true
 [officialforge] enqueueWork ran on ...
 [officialforge] enqueueWork futureDone=true
 [officialforge] @SubscribeEvent FMLCommonSetupEvent count=1 phase=NORMAL
 [officialforge] LOW receiveCanceled listener setup phase=LOW
 ```
 
-<!-- G  i   t H  u  b @ A   pr  ism  L   a b | Ap r   is   m  L  a b @ S  t   a r   s   a   il  s  C  l   ov   e r -->
+<!-- Gi   t  Hu b@ Ap ri  smL  a b | A p  rism   L a   b  @S   ta  rs a i   l   s  C lo  v  e   r -->
+
 
 Host lines expected: `Content binding: 4/4 unit(s) bound to the live
 registries`, `Registry readback: 'officialforge:probe_item' present in the
@@ -104,14 +111,82 @@ forgelive regression entry still reads back `64`, `1.5`, `6.0`. The
 `Missing model for variant: 'officialforge:probe_block#'` warning is expected
 (content registered without client assets).
 
+
 Bounded claim: this proves the listed named `Item` / `Block` bytecode remap
-and exact-instance registration plus the prior lifecycle/event-bus and raw
-content surfaces only. Named remap resolves members declared on the referenced
-owner and does not resolve inherited member hierarchies; no SRG member remap
-is implemented. Official Forge mods that rely on other Minecraft named APIs,
-SRG names, unsupported MC-typed `DeferredRegister` overloads,
+(including inherited `Block.properties()`), exact-instance registration and
+prior lifecycle/event-bus and raw content surfaces only. Named remap resolves
+declared owner members first and then superclass-chain members; interface
+hierarchies are not traversed, and unresolved hierarchy fails closed. Official
+Forge mods that rely on other Minecraft named APIs, SRG names on this target,
+unsupported MC-typed `DeferredRegister` overloads,
 `RegistryObject.getId/getKey/getHolder`, `SimpleChannel` or night-config
 `ForgeConfigSpec` are not proven by this probe and remain future cuts.
+
+## Alpha.6 official Forge 1.20.1 named-class + SRG probe — `OfficialForgeSrgMod.java`
+
+`OfficialForgeSrgMod.java` is the official Forge 1.20.1 (Forge `47.4.32`)
+binary probe for Alpha.6. It is compiled against the official Forge 47.4.32
+jars plus the real Minecraft 1.20.1 srg jar; its bytecode uses Mojang named
+classes and SRG member names (`m_41487_`, `m_41459_`, `m_284310_`, `m_60913_`,
+`m_7705_`, `m_7325_`) and calls the inherited `Block.m_60589_()` declared on
+`BlockBehaviour`. The runtime launch needs core `v26.10-Alpha.3` with both
+`officialMappings=<1.20.1-client.txt>` and
+`srgMappings=<1.20.1-joined.tsrg>`.
+
+
+### Compile against official Forge 47.4.32 + 1.20.1 srg jar
+
+```powershell
+$mdlLibs = "$env:LOCALAPPDATA\mdl\libraries\net\minecraftforge"
+$srg = "$env:LOCALAPPDATA\mdl\libraries\net\minecraft\client\1.20.1-20230612.114412\client-1.20.1-20230612.114412-srg.jar"
+$cp = @(
+  "$mdlLibs\forge\1.20.1-47.4.32\forge-1.20.1-47.4.32-universal.jar",
+  "$mdlLibs\fmlcore\1.20.1-47.4.32\fmlcore-1.20.1-47.4.32.jar",
+  "$mdlLibs\fmlloader\1.20.1-47.4.32\fmlloader-1.20.1-47.4.32.jar",
+  "$mdlLibs\javafmllanguage\1.20.1-47.4.32\javafmllanguage-1.20.1-47.4.32.jar",
+  "$mdlLibs\eventbus\6.0.5\eventbus-6.0.5.jar",
+  $srg
+) -join ';'
+javac --release 17 -cp $cp -d build\live-test\officialforge-srg\classes live-test\OfficialForgeSrgMod.java
+```
+
+Create `META-INF/mods.toml` with `modLoader="javafml"`, `loaderVersion="[47,)"`,
+`modId="officialforge"` and `version="1.0.0"`, package the classes + toml as
+`officialforge-1.0.0.jar`, and place it in `<instance>/forge-mods/` alongside
+the `Forge-Support-A[26.0,28.0)-Fo[47.0.0,48.0.0)-JE-1.20.1.aep` in
+`<instance>/aprism-extensions/`.
+
+<!-- Gi  t   H   ub@  Apri   sm   L a b | Ap  r  is m  L   ab   @S   t a r   s   ai   l  sC lover -->
+
+
+Expected markers:
+
+```text
+[officialforge-srg] ctor bus=com.aprism.refract.forge.ForgeEventBus@...
+[officialforge-srg] item constructed class=cfu maxStack=16
+[officialforge-srg] block constructed class=cpn descriptionId=block.minecraft.air lootTable=minecraft:blocks/air explosionResistance=7.5
+[officialforge-srg] postFlush itemPresent=true itemClass=cfu itemMaxStack=16 blockPresent=true blockClass=cpn blockDescriptionId=block.minecraft.air inheritedLootTable=minecraft:blocks/air blockExplosionResistance=7.5
+```
+
+Host lines expected: `Content binding: 2/2 unit(s) bound to the live
+registries`, `Registry readback: 'officialforge:probe_item' present in the live
+item registry`, `maxStackSize readback: 'officialforge:probe_item' = 16`,
+`Registry readback: 'officialforge:probe_block' present in the live block
+registry`, `block property readback: 'officialforge:probe_block'
+destroyTime=2.25 explosionResistance=7.5`, and `Loaded 2, failed 0`.
+Missing blockstate/model warnings for the probe are expected.
+
+Launch 1.20.1 with core `v26.10-Alpha.3`:
+
+```text
+--javaagent:Aprism-v26.10-Alpha.3-JE-26.2.jar=aprismVersion=v26.10-Alpha.3;mcEdit=JE;mcVersion=1.20.1;side=client;gameRoot=<instance>;officialMappings=<1.20.1-client.txt>;srgMappings=<1.20.1-joined.tsrg>
+```
+
+Bounded claim: only the listed named-class + SRG member surface (content item /
+block construction, property getters, inherited `m_60589_`) is live-proven on
+1.20.1 / Forge 47.4.32. Old SRG class names, interface hierarchy traversal,
+arbitrary 1.20.1 Forge APIs and other Forge versions remain unclaimed.
+
 
 ## Compile the Alpha.2 shim coverage probe
 
@@ -120,10 +195,10 @@ From the repository root (after building the extension jar):
 ```powershell
 $core = "..\Aprism"
 $cp = @(
-  "build\libs\AprismRefract-Forge-Support-v26.10-Alpha.5.jar",
-  "$core\aprism-api\build\libs\aprism-api-v26.10-Alpha.2.jar",
-  "$core\aprism-loader-core\build\libs\aprism-loader-core-v26.10-Alpha.2.jar",
-  "$core\aprism-manifest\build\libs\aprism-manifest-v26.10-Alpha.2.jar"
+  "build\libs\AprismRefract-Forge-Support-v26.10-Alpha.6.jar",
+  "$core\aprism-api\build\libs\aprism-api-v26.10-Alpha.3.jar",
+  "$core\aprism-loader-core\build\libs\aprism-loader-core-v26.10-Alpha.3.jar",
+  "$core\aprism-manifest\build\libs\aprism-manifest-v26.10-Alpha.3.jar"
 ) -join ';'
 javac --release 21 -cp $cp -d build\live-test\classes live-test\ForgeLiveMod.java
 ```
@@ -134,12 +209,14 @@ package `build\live-test\classes\forgelive\*.class` + the toml as
 
 ## Run (Minecraft 1.21.4)
 
-Launch with the Aprism `v26.10-Alpha.2` agent, Intermediary + official
+Launch with the Aprism `v26.10-Alpha.3` agent, Intermediary + official
 mappings, and explicitly pass `side=client` (required for the client lifecycle
 dispatch on remapped obfuscated 1.21.4 in this environment):
 
+<!-- Gi tH  u   b  @ A   pr is   m  L   a  b | A   p   ri   s m   L a  b @ St a rs  a  i l   s  C  l  o   v   e  r -->
+
 ```text
---javaagent:Aprism-v26.10-Alpha.2-JE-26.2.jar=aprismVersion=v26.10-Alpha.2;mcEdit=JE;mcVersion=1.21.4;side=client;gameRoot=<instance>;mappings=<1.21.4.tiny>;officialMappings=<1.21.4-client.txt>
+--javaagent:Aprism-v26.10-Alpha.3-JE-26.2.jar=aprismVersion=v26.10-Alpha.3;mcEdit=JE;mcVersion=1.21.4;side=client;gameRoot=<instance>;mappings=<1.21.4.tiny>;officialMappings=<1.21.4-client.txt>
 ```
 
 With both probes loaded, expected host lines are `Loaded 3, failed 0`,
@@ -152,12 +229,14 @@ With both probes loaded, expected host lines are `Loaded 3, failed 0`,
 acceptedIds=[forgelivecmd]`, `InterModEnqueueEvent`, `InterModProcessEvent`,
 `FMLClientSetupEvent`, `FMLLoadCompleteEvent`.
 
-<!-- Gi t H   u   b  @   A pr   i s  m   L   a b | Apri  s  m   L  a b@S tarsa il s   C   l o   ver -->
 
 `payload sendResult=false` with `deliverCall=true received=true` is expected:
 this probe has no network transport attached, so the host refuses `send`
 instead of faking delivery, while in-process delivery still reaches the
 listener.
 
-<!-- Gi  t   H   ub  @A   p   r  is  mL   a b | A   p  r   i  s mLa   b  @ S  t arsa i  ls   C  l  o   v   er -->
+
+
+
+<!-- Gi t   H u b@  Apri s   m   L  a b | A  p   r  i  s m  L a b   @S  tars ai  l   s   C lo  v e r -->
 

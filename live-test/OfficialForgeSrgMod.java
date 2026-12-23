@@ -1,0 +1,70 @@
+package officialforge;
+
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+//GitHub@AprismLab | AprismLab@StarsailsClover
+/**
+ * Official Forge 1.20.1 (Forge 47.4.32) named-class + SRG-member probe for
+ * v26.10-Alpha.6. Compiled against the official Forge jars plus the real
+ * Minecraft 1.20.1 srg jar; source calls SRG method names (for example
+ * {@code m_41487_}), matching the distributed Forge 1.20.1 binary surface.
+ * The inherited {@code Block.m_60589_()} call (declared on BlockBehaviour)
+ * exercises SRG inheritance resolution through a subclass owner.
+ */
+@Mod("officialforge")
+public class OfficialForgeSrgMod {
+
+    private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(
+            ForgeRegistries.ITEMS, "officialforge");
+    private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(
+            ForgeRegistries.BLOCKS, "officialforge");
+
+    private static final RegistryObject<Item> PROBE_ITEM = ITEMS.register("probe_item", () -> {
+        Item item = new Item(new Item.Properties().m_41487_(16));
+        System.out.println("[officialforge-srg] item constructed class="
+                + item.getClass().getName() + " maxStack=" + item.m_41459_());
+        return item;
+    });
+
+    private static final RegistryObject<Block> PROBE_BLOCK = BLOCKS.register("probe_block", () -> {
+        Block block = new Block(BlockBehaviour.Properties.m_284310_()
+                .m_60913_(2.25F, 7.5F));
+        System.out.println("[officialforge-srg] block constructed class="
+                + block.getClass().getName()
+                + " descriptionId=" + block.m_7705_()
+                + " lootTable=" + block.m_60589_()
+                + " explosionResistance=" + block.m_7325_());
+        return block;
+    });
+
+    public OfficialForgeSrgMod() {
+        IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
+        System.out.println("[officialforge-srg] ctor bus=" + bus);
+        ITEMS.register(bus);
+        BLOCKS.register(bus);
+        bus.addListener(this::onSetup);
+    }
+
+    private void onSetup(FMLCommonSetupEvent event) {
+        Item item = PROBE_ITEM.get();
+        Block block = PROBE_BLOCK.get();
+        System.out.println("[officialforge-srg] postFlush itemPresent="
+                + PROBE_ITEM.isPresent()
+                + " itemClass=" + item.getClass().getName()
+                + " itemMaxStack=" + item.m_41459_()
+                + " blockPresent=" + PROBE_BLOCK.isPresent()
+                + " blockClass=" + block.getClass().getName()
+                + " blockDescriptionId=" + block.m_7705_()
+                + " inheritedLootTable=" + block.m_60589_()
+                + " blockExplosionResistance=" + block.m_7325_());
+    }
+}

@@ -23,7 +23,7 @@ Aprism repository.
 | `main` | shared skeleton, docs, extension SDK conventions | - | - | foundation |
 | `fabric` | Fabric | `Fa` | `fabric-mods/` | developed (migrated from Aprism) |
 | `neoforge` | NeoForge | `N` | `neoforge-mods/` | developed |
-| `forge` | Forge | `Fo` | `forge-mods/` | developed (1.21.4 live-validated with official Forge binary lifecycle + named bytecode remap + exact-instance content probe in v26.10-Alpha.5) |
+| `forge` | Forge | `Fo` | `forge-mods/` | developed (live-validated on 1.21.4/Forge 54.x and 1.20.1/Forge 47.x with official named + SRG bytecode and inherited member resolution in v26.10-Alpha.6) |
 | `quilt` | Quilt | `Q` | `quilt-mods/` | developed |
 | `liteloader` | LiteLoader | `L` | `liteloader-mods/` | developed |
 
@@ -49,6 +49,7 @@ Mirrors the Aprism scheme (FACT.md section 5 of the Aprism repository):
   The dotted form (`v26.9-Alpha.2`) is reserved for contexts where spaces
   are invalid: release tags, artifact filenames, CLI arguments. Manifest
   SemVer stays dotted-lowercase (`26.9.0-alpha.2`).
+  <!-- G   itH  u  b @   A   p ri   s m L  a   b | A   p   r i   sm La  b   @   St   a   r   s a   i l  s C l   ov   er -->
 - Extension artifact naming follows Aprism FACT.md 9.14:
   `<Purpose>-A<AprismVerRange>-<LoaderKey><LoaderVerRange>-<MCEdit>-<MCVer>.aep`
   e.g. `Fabric-Support-A[26.0,28.0)-Fa[0.16.0,0.20.0)-JE-26.2.aep`.
@@ -58,7 +59,6 @@ Mirrors the Aprism scheme (FACT.md section 5 of the Aprism repository):
 
 ## Extension anatomy (loader-support .aep)
 
-<!-- G  i t   H  u  b @   A  p   r i  s   m  L ab | Ap r ism  La   b   @ S  ta   r s  a i   l   sC l   ov er -->
 
 ```
 <name>.aep (ZIP)
@@ -70,6 +70,7 @@ Mirrors the Aprism scheme (FACT.md section 5 of the Aprism repository):
                              # read by AprismWarp, ignored by Aprism runtime
   extension.jar              # entrypoint class + loader bridge code
 ```
+
 
 `aprism.extension.json` fields (loader-support):
 
@@ -94,28 +95,41 @@ Aprism then scans that folder during mod loading (phase 2), projects the
 loader's native manifest to an Aprism manifest, and invokes entrypoints
 through the loader's own convention via a bridge shipped with this extension.
 
-## Forge coverage (v26.10-Alpha.5)
+## Forge coverage (v26.10-Alpha.6)
 
 Forge-Support targets Forge `54.x` on Minecraft JE `1.21.4` (live-validated
-against Forge `1.21.4-54.1.6`) and ships these capabilities:
+against Forge `1.21.4-54.1.6`) and Forge `47.x` on Minecraft JE `1.20.1`
+(live-validated against Forge `1.20.1-47.4.32`), and ships these capabilities:
 
-- **Official named Minecraft bytecode remap + exact-instance handoff (new in
-  Alpha.5, requires Aprism core `v26.10-Alpha.2`):** `OfficialNamedRemapper`
+<!-- G  i  t H  u   b   @  Ap ri s m  L ab | A   p r  i sm La  b @S   t  a  r  sa   i   l   s   Cl o v   e  r -->
+
+- **Inherited member resolution (new in Alpha.6, requires Aprism core
+  `v26.10-Alpha.3`):** `OfficialNamedRemapper` walks the runtime superclass
+  chain (via `ClassSuperResolver`, class-header resource reads, cached, no
+  class initialization) when a member is not declared on the bytecode owner.
+  The 1.21.4 probe calls `block.properties()` with owner `Block` while the
+  method is declared on `BlockBehaviour`; unresolved hierarchy fails closed.
+- **Named-class + SRG-member remap (new in Alpha.6, requires Aprism core
+  `v26.10-Alpha.3`):** `SrgMappings` parses TSRG v2 (`joined.tsrg`);
+  `SrgRemapper` maps named classes/descriptors through `OfficialMappings` and
+  resolves `m_..._`/`f_..._` members with exact descriptors and fail-closed
+  superclass traversal. The 1.20.1 probe is compiled against official Forge
+  47.4.32 jars + the real 1.20.1 srg jar and invokes SRG members including the
+  inherited `Block.m_60589_()` declared on `BlockBehaviour`.
+- **Official named Minecraft bytecode remap + exact-instance handoff (Alpha.5,
+  requires Aprism core `v26.10-Alpha.2` or newer):** `OfficialNamedRemapper`
   maps Mojang named Minecraft classes, fields, methods and descriptors to the
   obfuscated runtime through `OfficialMappings` (`client.txt`), composed with
-  the Intermediary remapper by `FallbackRemapper`. Member lookup is exact and
-  only resolves members declared on the referenced owner; overloads use exact
-  descriptors; constructors are preserved. On the content path, a mod using
-  official `DeferredRegister<Item>` / `DeferredRegister<Block>`,
+  the Intermediary remapper by `FallbackRemapper`. On the content path, a mod
+  using official `DeferredRegister<Item>` / `DeferredRegister<Block>`,
   `ResourceKey.create`, `ResourceLocation.fromNamespaceAndPath`,
   `Registries.ITEM` / `Registries.BLOCK`, `Item.Properties` and
   `BlockBehaviour.Properties` constructs real named `Item` / `Block` instances
   whose bytecode is remapped and executed. `ForgeCoverageBridge` hands those
   live instances to `GameRegistries`, `GameContentBindingInstaller` registers
   that exact object (validating its runtime type), and `ForgeContentProperties`
-  reads back the real item/block properties. Raw string-token probes keep the
-  synthetic path.
-  <!-- G  i   tH  ub  @ A  p  r   i  s m   La b | A pri  s  m La  b @ Sta r s   ai  l  s C lov e   r -->
+  reads back the real item/block properties (1.21.4 and 1.20.1 layouts). Raw
+  string-token probes keep the synthetic path.
 - **Official Forge binary raw deferred content surface (Alpha.4, preserved):**
   `RegistryObject<T>` is `final`, implements `Supplier<T>`, and exposes the
   official no-MC-typed descriptors `get`, `isPresent`, `orElse`, `orElseGet`,
@@ -129,7 +143,7 @@ against Forge `1.21.4-54.1.6`) and ships these capabilities:
   overload resolution; no non-Forge `net/minecraft/*` bytecode references)
   uses raw `(IForgeRegistry)` casts to register `probe_item` / `probe_block`
   through `DeferredRegister` on the live runtime.
-  <!-- Gi t Hu   b   @   Ap  r   i s m   L  a b | A p   r  i  s m   L a   b   @   S   ta  r   s  a   i lsC l  o   ve r -->
+  <!-- G i   t H   u  b @A  p   r   i sm  L a b | A   p r is m L  ab @   S t a   r   s   ai  l sC   l o  v  e r -->
 - **Official Forge binary lifecycle/event-bus surface (Alpha.3):** constructor
   injection for the official `(FMLJavaModLoadingContext)` form
   (`FMLJavaModLoadingContext` extends `ModLoadingContext`); EventBus 6.2.33
@@ -161,61 +175,75 @@ against Forge `1.21.4-54.1.6`) and ships these capabilities:
   fail closed (`CAPABILITY_UNAVAILABLE`), with `SURFACE_CLOSED` and
   `DUPLICATE_ID` for closed windows and duplicate ids.
 
-<!-- G  it  H   u  b  @  Ap   r  i  s   m  La   b | Ap   ri   s   m  La b  @   S t  ars ails   C l o  v  e r -->
 
-**Live evidence (2026-12-23):** real Minecraft `1.21.4` (obfuscated client,
-Intermediary + official mappings, `side=client`) with the core
-`v26.10-Alpha.2` agent loaded the Alpha.5 `.aep`, `officialforge-1.0.0.jar`
-(compiled against official Forge 54.1.6 jars + compile-time srg jar; now
-contains named `net/minecraft/*` bytecode references) and the Alpha.2 shim
-probe `forgelive-1.0.0.jar` together: `phase=LOADED`, `okCount=3`,
-`failureCount=0`, `Loaded 3, failed 0`. The probe logs `[officialforge] named
-item constructed class=cwm maxStack=16`, `[officialforge] named block
-constructed class=djn explosionResistance=7.5`, and post-flush `itemClass=cwm
-itemMaxStack=16 blockClass=djn blockExplosionResistance=7.5 ... mappedMaxStack=16
-flatMapped=64 lazyMapped=17 equalsEntry=true`. Host logs `Content binding: 4/4
-unit(s) bound to the live registries`, exact-instance readback
-`maxStackSize readback: 'officialforge:probe_item' = 16` and `block property
-readback: 'officialforge:probe_block' destroyTime=2.25
-explosionResistance=7.5`; the forgelive regression still reads back `64` /
-`1.5` / `6.0`. The game reached the main menu. Unit/E2E suite: 33 tests,
-0 skipped, 0 failures.
+**Live evidence (2026-12-23):**
 
-**Capability boundary (v26.10-Alpha.5):** Alpha.5 proves **official named
-bytecode remapping for the exercised Minecraft surface plus exact-instance
-handoff for `Item`/`Block`**, not arbitrary official Forge mod compatibility.
-The named remapper resolves only members declared on the referenced owner and
-does **not** resolve inherited member hierarchies; no SRG member remapping is
-implemented. The live probe exercises `Item`, `Block`, `Item.Properties`,
-`BlockBehaviour.Properties`, `ResourceKey`, `ResourceLocation`, `Registries`
-and their named getters/setters only; other Minecraft named classes/methods,
-annotations, generic signatures, mixins and arbitrary mod control flow are not
-claimed. Exact-instance handoff covers items and blocks only (entities remain
-on the synthetic path). Prior official Forge API boundaries remain:
-`DeferredRegister.create(RegistryHolder/ResourceKey/ResourceLocation, ...)`,
-`createOptional`, `makeRegistry`, `key`, `createTagKey`,
-`addOptionalTagDefaults`, `getRegistryKey`, `getRegistryName`, official
-`RegisterEvent.register(...)`/`getRegistryKey`/`getForgeRegistry`/
-`getVanillaRegistry`, official `IForgeRegistry` methods, and
-`RegistryObject.getId/getKey/getHolder` are not implemented; `ForgeRegistries`
-fields remain raw `IForgeRegistry` constants. Prior boundaries also remain:
-`enqueueWork` runs synchronously with a completed future;
-`addGenericListener` payload filtering is coarse;
-`post(Event, IEventBusInvokeDispatcher)` ignores the dispatcher; no
-`SimpleChannel` / Brigadier tree / TOML config round-trip; no
-`@Mod.EventBusSubscriber`; `aprism-status.json` reflects discovery/load only;
-only 1.21.4 / Forge 54.x is live-validated; the live launch explicitly passed
-`side=client`. The `Missing model for variant: 'officialforge:probe_block#'`
-warning is expected (content registered without client assets). See
-[docs/release-notes/forge/v26.10-Alpha.5.md](docs/release-notes/forge/v26.10-Alpha.5.md)
+
+- **Minecraft 1.21.4 / Forge 54.1.6:** obfuscated client with core
+  `v26.10-Alpha.3` agent, Intermediary + official mappings, `side=client`,
+  Alpha.6 `.aep`, updated `officialforge-1.0.0.jar` and Alpha.2 shim probe
+  `forgelive-1.0.0.jar`: `phase=LOADED`, `okCount=3`, `failureCount=0`,
+  `Loaded 3, failed 0`. Probe logs `[officialforge] named item constructed
+  class=cwm maxStack=16` and `named block constructed class=djn
+  inheritedProperties=dwx$d@5b3cf12a explosionResistance=7.5` (the
+  `properties()` call resolves through `BlockBehaviour`); post-flush
+  `itemClass=cwm itemMaxStack=16 blockClass=djn inheritedProperties=dwx$d@...
+  mappedMaxStack=16 flatMapped=64 lazyMapped=17 equalsEntry=true`. Host logs
+  `Content binding: 4/4 unit(s) bound to the live registries`, readback
+  `officialforge:probe_item` maxStack=16 and `officialforge:probe_block`
+  destroyTime=2.25 / explosionResistance=7.5; forgelive remains `64` / `1.5` /
+  `6.0`; main menu reached.
+  <!-- Gi   t   H   ub   @   Ap r  i  sm  L ab | A  p r   i   sm L   ab   @S  t   a   r  s   ai   l s   C   l o  ver -->
+- **Minecraft 1.20.1 / Forge 47.4.32:** obfuscated client launched with core
+  `v26.10-Alpha.3` agent, official `1.20.1-client.txt` + TSRG v2 `joined.tsrg`
+  (`srgMappings=`), `side=client`, Alpha.6 `.aep` for `[47.0.0,48.0.0)`, and
+  `officialforge-1.0.0.jar` (source `live-test/OfficialForgeSrgMod.java`,
+  compiled against Forge 47.4.32 jars + real 1.20.1 srg jar): `phase=LOADED`,
+  `okCount=2`, `failureCount=0`, `Loaded 2, failed 0`. Probe logs
+  `[officialforge-srg] item constructed class=cfu maxStack=16` and `block
+  constructed class=cpn descriptionId=block.minecraft.air
+  lootTable=minecraft:blocks/air explosionResistance=7.5`; post-flush same
+  values. Host logs `Content binding: 2/2 unit(s) bound to the live
+  registries`, readback `officialforge:probe_item` maxStack=16 and
+  `officialforge:probe_block` destroyTime=2.25 / explosionResistance=7.5; main
+  menu reached.
+- Unit/E2E suite: Forge 33 tests, 0 failures, 0 skipped; core 773 tests,
+  0 failures, 0 errors (4 skipped).
+
+**Capability boundary (v26.10-Alpha.6):** Alpha.6 proves **superclass-chain
+inherited member resolution for the exercised surfaces and Mojang named-class
++ TSRG v2 SRG-member remapping for the 1.20.1 content probe**, not arbitrary
+official Forge mod compatibility. Inheritance traversal covers superclasses
+only (not interfaces) and fails closed when runtime hierarchy resources are
+unavailable; SRG mapping covers TSRG v2 member names with named classes only
+(no old SRG class names `net/minecraft/src/C_...`). The 1.20.1 probe exercises
+`Item`, `Block`, their `Properties` builders, item/block property getters and
+inherited `m_60589_`; it does not claim arbitrary 1.20.1 mods. Prior official
+Forge API boundaries remain: `DeferredRegister` overloads taking
+`RegistryHolder`/`ResourceKey`/`ResourceLocation`/`TagKey`, `createOptional`,
+`makeRegistry`, `key`, `createTagKey`, `addOptionalTagDefaults`,
+`getRegistryKey`, `getRegistryName`, official `RegisterEvent.register(...)`/
+`getRegistryKey`/`getForgeRegistry`/`getVanillaRegistry`, official
+`IForgeRegistry` methods, and `RegistryObject.getId/getKey/getHolder` are not
+implemented; `ForgeRegistries` fields remain raw `IForgeRegistry` constants.
+Prior boundaries also remain: synchronous `enqueueWork`, coarse
+`addGenericListener` filtering, ignored `IEventBusInvokeDispatcher`, no
+`SimpleChannel` / Brigadier tree / TOML config round-trip / `@Mod.EventBusSubscriber`;
+`aprism-status.json` reflects discovery/load only; only 1.21.4/Forge 54.x and
+1.20.1/Forge 47.x are live-validated (the other five `.aep` files are packaging
+targets); both live launches passed `side=client`. Missing blockstate/model
+warnings for probe content are expected. See
+[docs/release-notes/forge/v26.10-Alpha.6.md](docs/release-notes/forge/v26.10-Alpha.6.md)
 for full evidence excerpts and boundaries.
+
+<!-- G i   t H   u  b@ A  p  r   i  sm   L  a b | A  p  ris   m  L a  b@ S t   a  r   s  ai   l  s  C   lo v er -->
 
 
 ## Build & verify
 
-<!-- G  i  t H u b   @  A   p r  i s  m L  a  b | Apr   i   s   m   La b   @  S  t  a  r sa   i lsC   l  o   v  e r -->
 
 Each loader branch is a self-contained Gradle build. From the branch root:
+
 
 ```
 ./gradlew build          # compile + tests
@@ -233,7 +261,7 @@ settings.gradle). Signed commits + signed tags are mandatory
   `<loader>/v26.9` for minor officials), SSH-signed. The loader prefix
   disambiguates same-version tags across the five loader branches; the version
   number itself mirrors the Aprism scheme unchanged. Example:
-  `forge/v26.9-Alpha.2`. Current Forge line: `v26.10-Alpha.5` (signed
+  `forge/v26.9-Alpha.2`. Current Forge line: `v26.10-Alpha.6` (signed
   Pre-Release; earlier line: `v26.9-Alpha 2`).
 - Artifacts: the `.aep`, `checksums.txt` (SHA-256), cosign keyless signature
   (`.sig` + `.bundle`), CycloneDX SBOM; published as GitHub Pre-Releases for
@@ -260,8 +288,11 @@ settings.gradle). Signed commits + signed tags are mandatory
   for the normative split.
 - Version alignment: an AprismRefract `v26.<minor>-Alpha <n>` is built against
   the Aprism core alignment recorded in its `gradle.properties` at build time
-  (dynamic alignment; currently Aprism `v26.10-Alpha.2`, covered by
+  (dynamic alignment; currently Aprism `v26.10-Alpha.3`, covered by
   `aprismRange` `[26.0.0,28.0.0)`).
 
-<!-- G   it H  u  b   @   Ap r  i   s   m  L   ab | Ap   ris mL a  b  @S  ta   r  sa   i  ls C lov   e  r -->
+
+
+
+<!-- GitH  ub@   A   pr i s mLab | A   p  ri  smL   a b   @  S  tar  s a i   l   s  C l o  ve  r -->
 
