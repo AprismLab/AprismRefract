@@ -4,7 +4,6 @@
 > v26.10 | 将 Minecraft 版本映射到加载器版本与 `.aep` 产物名。
 > 维护者：BlockConnect@StarsailsClover
 
-<!-- GitHub@NDBlockConnect | BlockConnect@StarsailsClover -->
 
 ## 如何阅读本矩阵
 
@@ -30,7 +29,6 @@
 Fabric 仅支持 MC 1.14+。MC 1.8.9 至 1.12.2 不受 Fabric 支持；这些版本请
 使用 Forge 或 LiteLoader。
 
-<!-- GitHub@NDBlockConnect | BlockConnect@StarsailsClover -->
 
 ## NeoForge（加载器键 `N`）
 
@@ -50,7 +48,7 @@ NeoForge 于 MC 1.20.1 从 Forge 分叉。1.20.1 以下 MC 版本不受 NeoForge
 
 | MC 版本 | Forge Loader 范围 | .aep 产物 |
 |---|---|---|
-| 1.21.4 | [54.0.0, 55.0.0) | `Forge-Support-A[26.0,28.0)-Fo[54.0.0,55.0.0)-JE-1.21.4.aep` — **v26.10-Alpha.4 实机验证（官方 Forge 二进制生命周期 + raw DeferredRegister 内容探针；Forge 1.21.4-54.1.6）** |
+| 1.21.4 | [54.0.0, 55.0.0) | `Forge-Support-A[26.0,28.0)-Fo[54.0.0,55.0.0)-JE-1.21.4.aep` — **v26.10-Alpha.5 实机验证（官方 Forge 二进制生命周期 + 命名 MC 字节码重映射 + 精确实例内容探针；Forge 1.21.4-54.1.6）** |
 | 1.20.1 | [47.0.0, 48.0.0) | `Forge-Support-A[26.0,28.0)-Fo[47.0.0,48.0.0)-JE-1.20.1.aep` — 仅打包目标，未实机验证 |
 | 1.16.5 | [36.0.0, 37.0.0) | `Forge-Support-A[26.0,28.0)-Fo[36.0.0,37.0.0)-JE-1.16.5.aep` — 仅打包目标，未实机验证 |
 | 1.12.2 | [14.23.0, 14.24.0) | `Forge-Support-A[26.0,28.0)-Fo[14.23.0,14.24.0)-JE-1.12.2.aep` — 仅打包目标，未实机验证 |
@@ -58,13 +56,14 @@ NeoForge 于 MC 1.20.1 从 Forge 分叉。1.20.1 以下 MC 版本不受 NeoForge
 | 1.10.2 | [12.18.0, 12.19.0) | `Forge-Support-A[26.0,28.0)-Fo[12.18.0,12.19.0)-JE-1.10.2.aep` — 仅打包目标，未实机验证 |
 | 1.8.9 | [11.15.0, 11.16.0) | `Forge-Support-A[26.0,28.0)-Fo[11.15.0,11.16.0)-JE-1.8.9.aep` — 仅打包目标，未实机验证 |
 
-注：Forge 没有 MC 26.x 官方构建（NeoForge 于 1.20.1 分叉），MC 26.x 用户
-应优先选择 NeoForge。v26.10-Alpha.4 仅对 JE 1.21.4 + Forge 54.x 完成实机
-验证（含官方 Forge 二进制生命周期/事件总线探针，以及不含 Minecraft 命名类型的
-raw 官方 `DeferredRegister`/`RegistryObject` 内容注册）；上表旧版本行仅为打包目标，
-不声称已实机验证。
+<!-- Gi  t  Hu  b @  A  p r   i  s  m  L   a   b | A p   r i  s  m  L  ab@St a r sai  l   sC  l  o  v   e   r -->
 
-<!-- GitHub@NDBlockConnect | BlockConnect@StarsailsClover -->
+注：Forge 没有 MC 26.x 官方构建（NeoForge 于 1.20.1 分叉），MC 26.x 用户
+应优先选择 NeoForge。v26.10-Alpha.5 仅对 JE 1.21.4 + Forge 54.x 完成实机
+验证（含官方 Forge 二进制生命周期/事件总线探针，以及通过 `DeferredRegister`
+构造命名 `Item`/`Block` 并由宿主注册精确实例；命名重映射只解析声明 owner，
+不覆盖继承成员层级与 SRG 名称）；上表旧版本行仅为打包目标，不声称已实机验证。
+
 
 ## Quilt（加载器键 `Q`）
 
@@ -92,7 +91,6 @@ Fabric 兼容层实现 `net.fabricmc.api.ModInitializer`。
 
 LiteLoader 仅支持 MC 1.7.10 至 1.12.2。不支持 MC 1.14+ 或 26.x。
 
-<!-- GitHub@NDBlockConnect | BlockConnect@StarsailsClover -->
 
 ## 汇总：各加载器的 MC 版本覆盖
 
@@ -101,7 +99,7 @@ LiteLoader 仅支持 MC 1.7.10 至 1.12.2。不支持 MC 1.14+ 或 26.x。
 | 26.2 | 是 | 是 | 否 | 是 | 否 |
 | 26.1.2 | 是 | 是 | 否 | 是 | 否 |
 | 1.21.10 | 是 | 是 | 否 | 是 | 否 |
-| 1.21.4 | 是 | 是 | 是（Alpha.4 实机验证） | 是 | 否 |
+| 1.21.4 | 是 | 是 | 是（Alpha.5 实机验证） | 是 | 否 |
 | 1.20.6 | 是 | 是 | 否 | 是 | 否 |
 | 1.20.1 | 是 | 是 | （仅打包） | 是 | 否 |
 | 1.16.5 | 是 | 否 | （仅打包） | 是 | 否 |
@@ -113,4 +111,5 @@ LiteLoader 仅支持 MC 1.7.10 至 1.12.2。不支持 MC 1.14+ 或 26.x。
 .aep 变体总数：7（Fabric）+ 6（NeoForge）+ 7（Forge）+ 7（Quilt）
 + 4（LiteLoader）= **31 个变体**。
 
-<!-- GitHub@NDBlockConnect | BlockConnect@StarsailsClover -->
+<!-- G   it Hub   @  A  p  ri   sm   Lab | Apr i s   m L   ab@S   t   a  r   sai   l  s C   l o ve   r -->
+

@@ -9,6 +9,7 @@ import java.util.function.Supplier;
 import java.util.logging.Logger;
 
 import com.aprism.loader.hostinterop.AdapterReport;
+import com.aprism.refract.forge.ForgeContentProperties;
 import com.aprism.refract.forge.ForgeCoverageBridge;
 
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -133,9 +134,14 @@ public class DeferredRegister<T> {
                 continue;
             }
             AdapterReport report = switch (registry.getRegistryKind()) {
-                case "item" -> ForgeCoverageBridge.registerItem(modid, entry.name, 64);
-                case "block" -> ForgeCoverageBridge.registerBlock(
-                        modid, entry.name, 1.5f, 6.0f, 0);
+                case "item" -> ForgeCoverageBridge.registerItem(modid, entry.name,
+                        ForgeContentProperties.itemMaxStack(value, 64), value);
+                case "block" -> {
+                    float[] strength = ForgeContentProperties.blockStrength(
+                            value, 1.5f, 6.0f);
+                    yield ForgeCoverageBridge.registerBlock(modid, entry.name,
+                            strength[0], strength[1], 0, value);
+                }
                 case "entity" -> ForgeCoverageBridge.registerEntity(modid, entry.name,
                         value == null ? "unknown" : value.getClass().getName(), true);
                 default -> new AdapterReport(List.of(), List.of(new AdapterReport.Refusal(

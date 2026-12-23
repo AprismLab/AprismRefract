@@ -21,6 +21,7 @@ import com.aprism.api.registry.ResourceKey;
 import com.aprism.api.registry.TypedRegistry;
 import com.aprism.api.resourcereload.ResourceReloadListener;
 import com.aprism.api.resourcereload.ResourceReloadRegistry;
+import com.aprism.loader.AprismRuntime;
 import com.aprism.loader.hostinterop.AdapterReport;
 
 import net.minecraftforge.fml.config.ModConfig;
@@ -154,17 +155,47 @@ public final class ForgeCoverageBridge {
 
     /** Registers an item into the typed item registry. */
     public static AdapterReport registerItem(String namespace, String name, int maxStack) {
+        return registerItem(namespace, name, maxStack, null);
+    }
+
+    /**
+     * Registers an item into the typed item registry, optionally offering the
+     * actual live Minecraft item instance constructed by the mod so the host
+     * binds that exact object (v26.10-Alpha.5).
+     */
+    public static AdapterReport registerItem(String namespace, String name, int maxStack,
+            Object liveInstance) {
         TypedRegistry<ItemContent> registry = current().items();
-        return registerTyped(registry, namespace, name,
+        AdapterReport report = registerTyped(registry, namespace, name,
                 key -> new ItemContent(key, maxStack));
+        if (report.clean() && liveInstance != null && !(liveInstance instanceof String)) {
+            AprismRuntime.instance().getGameRegistries()
+                    .offerLiveItem(new ResourceKey(namespace, name), liveInstance);
+        }
+        return report;
     }
 
     /** Registers a block into the typed block registry. */
     public static AdapterReport registerBlock(String namespace, String name,
             float hardness, float resistance, int luminance) {
+        return registerBlock(namespace, name, hardness, resistance, luminance, null);
+    }
+
+    /**
+     * Registers a block into the typed block registry, optionally offering the
+     * actual live Minecraft block instance constructed by the mod so the host
+     * binds that exact object (v26.10-Alpha.5).
+     */
+    public static AdapterReport registerBlock(String namespace, String name,
+            float hardness, float resistance, int luminance, Object liveInstance) {
         TypedRegistry<BlockContent> registry = current().blocks();
-        return registerTyped(registry, namespace, name,
+        AdapterReport report = registerTyped(registry, namespace, name,
                 key -> new BlockContent(key, hardness, resistance, luminance));
+        if (report.clean() && liveInstance != null && !(liveInstance instanceof String)) {
+            AprismRuntime.instance().getGameRegistries()
+                    .offerLiveBlock(new ResourceKey(namespace, name), liveInstance);
+        }
+        return report;
     }
 
     /** Registers an entity into the typed entity registry. */

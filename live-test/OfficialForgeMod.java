@@ -4,6 +4,12 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.EventPriority;
@@ -14,38 +20,49 @@ import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.IForgeRegistry;
 import net.minecraftforge.registries.RegisterEvent;
 import net.minecraftforge.registries.RegistryObject;
 
 //GitHub@AprismLab | AprismLab@StarsailsClover
 /**
- * Official Forge 1.21.4 binary probe for v26.10-Alpha.4. This source is
- * compiled ONLY against official Forge 54.1.6 API/eventbus jars (plus the real
- * Minecraft 1.21.4 srg jar at compile time so javac can resolve official
- * overload signatures; the produced bytecode must contain no non-Forge
- * {@code net/minecraft/*} references). It exercises official
- * FMLJavaModLoadingContext constructor injection, Consumer-only addListener
- * overloads, post(Event), Event#getPhase, @SubscribeEvent registration,
- * ParallelDispatchEvent#enqueueWork returning CompletableFuture, and raw
- * official {@code DeferredRegister}/{@code RegistryObject}/{@code ForgeRegistries}
- * content registration descriptors.
+ * Official Forge 1.21.4 binary probe for v26.10-Alpha.5. This source is
+ * compiled ONLY against official Forge 54.1.6 jars plus the real Minecraft
+ * 1.21.4 srg jar for named-type resolution; the srg jar is NOT on the live
+ * runtime classpath. It exercises official FML lifecycle/event-bus surfaces
+ * and constructs real named {@code Item}/{@code Block} instances through
+ * official {@code DeferredRegister}, {@code ResourceKey}, {@code ResourceLocation}
+ * and {@code Registries} bytecode references.
  */
 @Mod("officialforge")
 public class OfficialForgeMod {
     private static final AtomicInteger setups = new AtomicInteger();
     private static final AtomicBoolean ifPresentSeen = new AtomicBoolean();
 
-    @SuppressWarnings({"rawtypes", "unchecked"})
-    private static final DeferredRegister<Object> ITEMS = DeferredRegister.create(
-            (IForgeRegistry) ForgeRegistries.ITEMS, "officialforge");
-    @SuppressWarnings({"rawtypes", "unchecked"})
-    private static final DeferredRegister<Object> BLOCKS = DeferredRegister.create(
-            (IForgeRegistry) ForgeRegistries.BLOCKS, "officialforge");
-    private static final RegistryObject<Object> PROBE_ITEM =
-            ITEMS.register("probe_item", () -> "officialforge-item-token");
-    private static final RegistryObject<Object> PROBE_BLOCK =
-            BLOCKS.register("probe_block", () -> "officialforge-block-token");
+    private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(
+            ForgeRegistries.ITEMS, "officialforge");
+    private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(
+            ForgeRegistries.BLOCKS, "officialforge");
+
+    private static final RegistryObject<Item> PROBE_ITEM = ITEMS.register("probe_item", () -> {
+        ResourceKey<Item> key = ResourceKey.create(Registries.ITEM,
+                ResourceLocation.fromNamespaceAndPath("officialforge", "probe_item"));
+        Item item = new Item(new Item.Properties().stacksTo(16).setId(key));
+        System.out.println("[officialforge] named item constructed class="
+                + item.getClass().getName()
+                + " maxStack=" + item.getDefaultMaxStackSize());
+        return item;
+    });
+
+    private static final RegistryObject<Block> PROBE_BLOCK = BLOCKS.register("probe_block", () -> {
+        ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK,
+                ResourceLocation.fromNamespaceAndPath("officialforge", "probe_block"));
+        Block block = new Block(BlockBehaviour.Properties.of()
+                .strength(2.25F, 7.5F).setId(key));
+        System.out.println("[officialforge] named block constructed class="
+                + block.getClass().getName()
+                + " explosionResistance=" + block.getExplosionResistance());
+        return block;
+    });
 
     private final IEventBus modBus;
 
@@ -58,8 +75,8 @@ public class OfficialForgeMod {
         System.out.println("[officialforge] ctor param=FMLJavaModLoadingContext bus=" + modBus);
         System.out.println("[officialforge] content queued entries=" + ITEMS.getEntries().size()
                 + " itemPresent=" + PROBE_ITEM.isPresent()
-                + " itemOrElse=" + PROBE_ITEM.orElse("fallback")
-                + " itemOrElseGet=" + PROBE_ITEM.orElseGet(() -> "fallback-get")
+                + " itemOrElseNull=" + (PROBE_ITEM.orElse(null) == null)
+                + " itemOrElseGetNull=" + (PROBE_ITEM.orElseGet(() -> null) == null)
                 + " getThrewBeforeRegister=" + getterThrew());
         this.modBus.addListener(this::onRegister);
         ITEMS.register(this.modBus);
@@ -88,7 +105,7 @@ public class OfficialForgeMod {
     private void onRegister(RegisterEvent event) {
         System.out.println("[officialforge] content RegisterEvent preFlush itemPresent="
                 + PROBE_ITEM.isPresent()
-                + " itemOrElse=" + PROBE_ITEM.orElse("pre-fallback")
+                + " itemAbsent=" + (PROBE_ITEM.orElse(null) == null)
                 + " entries=" + ITEMS.getEntries().size());
     }
 
@@ -100,21 +117,26 @@ public class OfficialForgeMod {
     }
 
     private void onSetupDefault(FMLCommonSetupEvent event) {
-        PROBE_ITEM.ifPresent(value -> ifPresentSeen.set("officialforge-item-token".equals(value)));
+        PROBE_ITEM.ifPresent(value -> ifPresentSeen.set(value instanceof Item));
+        Item item = PROBE_ITEM.get();
+        Block block = PROBE_BLOCK.get();
         System.out.println("[officialforge] addListener(Consumer) setup phase=" + event.getPhase());
         System.out.println("[officialforge] content postFlush itemPresent=" + PROBE_ITEM.isPresent()
-                + " item=" + PROBE_ITEM.get()
+                + " itemClass=" + item.getClass().getName()
+                + " itemMaxStack=" + item.getDefaultMaxStackSize()
                 + " blockPresent=" + PROBE_BLOCK.isPresent()
-                + " block=" + PROBE_BLOCK.get()
+                + " blockClass=" + block.getClass().getName()
+                + " blockExplosionResistance=" + block.getExplosionResistance()
                 + " entries=" + ITEMS.getEntries().size()
                 + " streamCount=" + PROBE_ITEM.stream().count()
                 + " ifPresent=" + ifPresentSeen.get()
-                + " filterMatch=" + PROBE_ITEM.filter(value -> "officialforge-item-token".equals(value)).isPresent()
+                + " filterMatch=" + PROBE_ITEM.filter(value -> value == item).isPresent()
                 + " filterMiss=" + PROBE_ITEM.filter(value -> false).isPresent()
-                + " mappedLength=" + PROBE_ITEM.map(value -> value.toString().length()).orElse(-1)
-                + " flatMapped=" + PROBE_ITEM.flatMap(value -> java.util.Optional.of(
-                        value.toString().toUpperCase(java.util.Locale.ROOT))).orElse("none")
-                + " lazyMapped=" + PROBE_ITEM.lazyMap(value -> value + "-lazy").get()
+                + " mappedMaxStack=" + PROBE_ITEM.map(value -> value.getDefaultMaxStackSize()).orElse(-1)
+                + " flatMapped=" + PROBE_ITEM.flatMap(
+                        value -> java.util.Optional.of(value.getDefaultMaxStackSize() * 4)).orElse(-1)
+                + " lazyMapped=" + PROBE_ITEM.lazyMap(
+                        value -> value.getDefaultMaxStackSize() + 1).get()
                 + " equalsEntry=" + PROBE_ITEM.equals(ITEMS.getEntries().iterator().next()));
         CompletableFuture<Void> cf = event.enqueueWork(() -> System.out.println(
                 "[officialforge] enqueueWork ran on " + Thread.currentThread().getName()));

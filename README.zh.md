@@ -3,7 +3,6 @@
 > 英文版为规范版本：[README.md](README.md)。
 > 若两版有出入，以英文版为准。
 
-<!-- GitHub@NDBlockConnect | BlockConnect@StarsailsClover -->
 
 Aprism | 加载器支持 `.aep` 扩展，使 Aprism Loader 能够加载为其他
 Minecraft 模加载器（Fabric、NeoForge、Forge、Quilt、LiteLoader）设计的
@@ -26,7 +25,7 @@ Aprism 仓库中。
 | `main` | 共享骨架、文档、扩展 SDK 规范 | - | - | 基础 |
 | `fabric` | Fabric | `Fa` | `fabric-mods/` | 已开发（自 Aprism 迁移） |
 | `neoforge` | NeoForge | `N` | `neoforge-mods/` | 已开发 |
-| `forge` | Forge | `Fo` | `forge-mods/` | 已开发（v26.10-Alpha.4 完成官方 Forge 二进制生命周期与 raw 延迟内容探针 1.21.4 实机验证） |
+| `forge` | Forge | `Fo` | `forge-mods/` | 已开发（v26.10-Alpha.5 完成官方 Forge 二进制生命周期 + 命名 MC 字节码重映射 + 精确实例内容探针 1.21.4 实机验证） |
 | `quilt` | Quilt | `Q` | `quilt-mods/` | 已开发 |
 | `liteloader` | LiteLoader | `L` | `liteloader-mods/` | 已开发 |
 
@@ -39,7 +38,6 @@ Aprism 仓库中。
 - 同一加载器的加载器支持扩展从不在两个分支上共存；分支本身就是该加载器
   支持的身份。
 
-<!-- GitHub@NDBlockConnect | BlockConnect@StarsailsClover -->
 
 ## 版本控制
 
@@ -56,6 +54,8 @@ Aprism 仓库中。
   `<Purpose>-A<AprismVerRange>-<LoaderKey><LoaderVerRange>-<MCEdit>-<MCVer>.aep`
   例：`Fabric-Support-A[26.0,28.0)-Fa[0.16.0,0.20.0)-JE-26.2.aep`。
 - 接口契约：只允许单调递增；允许带通知地弃用；绝不移除/重命名。
+
+<!-- Git Hub @A   pr i s m   L  a b | A   p   r   i   s   mL  ab   @ S  t   ars a  i   l   s  Cl   o  v er -->
 
 ## 扩展结构（loader-support .aep）
 
@@ -85,7 +85,6 @@ Aprism 仓库中。
 - `entrypoint`：`IAprismExtension` 实现类全名
 - `provides`：能力声明（可选）
 
-<!-- GitHub@NDBlockConnect | BlockConnect@StarsailsClover -->
 
 加载时，扩展的 `onInitialize(ExtensionContext)` 通过
 `context.registerLoaderSupport(key, folder)` 注册其加载器键与模组文件夹。
@@ -93,12 +92,28 @@ Aprism 随后在模组发现阶段（phase 2）扫描该文件夹，把加载器
 为 Aprism 清单，并通过随本扩展交付的桥接器按该加载器自身的约定调用
 入口点。
 
-## Forge 覆盖（v26.10-Alpha.4）
+## Forge 覆盖（v26.10-Alpha.5）
 
 Forge-Support 面向 Minecraft JE `1.21.4` 的 Forge `54.x`（已针对 Forge
 `1.21.4-54.1.6` 完成实机验证），提供以下能力：
 
-- **官方 Forge 二进制 raw 延迟内容表面（Alpha.4 新增）：** `RegistryObject<T>`
+<!-- G   i t H   ub @ Ap r   i s  mLa b | A   p   r is mL   a  b  @  S t   a   r   s   a   i   ls   Cl  o   v e  r -->
+
+- **官方命名 Minecraft 字节码重映射 + 精确实例交接（Alpha.5 新增，依赖 Aprism
+  核心 `v26.10-Alpha.2`）：** `OfficialNamedRemapper` 通过
+  `OfficialMappings`（`client.txt`）把 Mojang 命名 Minecraft 类、字段、方法与
+  描述符映射到混淆运行时，并由 `FallbackRemapper` 与 Intermediary 重映射器
+  组合。成员查找精确且只解析引用 owner 上声明的成员；重载按精确描述符区分；
+  构造器保持。内容路径上，使用官方 `DeferredRegister<Item>` /
+  `DeferredRegister<Block>`、`ResourceKey.create`、
+  `ResourceLocation.fromNamespaceAndPath`、`Registries.ITEM` /
+  `Registries.BLOCK`、`Item.Properties` 与 `BlockBehaviour.Properties` 的模组
+  构造真实命名 `Item` / `Block` 实例，其字节码经重映射后执行。
+  `ForgeCoverageBridge` 将这些 live 实例交给 `GameRegistries`，
+  `GameContentBindingInstaller` 校验运行时类型并注册该精确对象，
+  `ForgeContentProperties` 读回真实物品/方块属性。raw 字符串 token 探针继续
+  走合成路径。
+- **官方 Forge 二进制 raw 延迟内容表面（Alpha.4，保留）：** `RegistryObject<T>`
   为 `final`、实现 `Supplier<T>`，并暴露官方不涉及 MC 类型的描述符 `get`、
   `isPresent`、`orElse`、`orElseGet`、`orElseThrow`、`stream`、`ifPresent`、
   `filter`、`map`、`flatMap`、`lazyMap`、`equals`、`hashCode`；
@@ -110,6 +125,7 @@ Forge-Support 面向 Minecraft JE `1.21.4` 的 Forge `54.x`（已针对 Forge
   不含非 Forge 的 `net/minecraft/*` 字节码引用）编译的模组，用 raw
   `(IForgeRegistry)` 强转在实机运行时通过 `DeferredRegister` 注册
   `probe_item` / `probe_block`。
+  <!-- G i t  Hu  b @  A   pri  s  m  L   a b | A p r i  s  m  L a   b   @S ta  r s a   i   l   sC l o  v e r -->
 - **官方 Forge 二进制生命周期/事件总线表面（Alpha.3）：** 支持官方唯一可注入构造形式
   `(FMLJavaModLoadingContext)`（`FMLJavaModLoadingContext` 继承
   `ModLoadingContext`）；EventBus 6.2.33 `IEventBus` 描述符
@@ -138,47 +154,52 @@ Forge-Support 面向 Minecraft JE `1.21.4` 的 Forge `54.x`（已针对 Forge
   （`CAPABILITY_UNAVAILABLE`），窗口关闭与重复 ID 分别为 `SURFACE_CLOSED`、
   `DUPLICATE_ID`。
 
-**实机证据（2026-12-23）：** 真实 Minecraft `1.21.4`（混淆客户端、
-Intermediary + 官方映射、`side=client`）同时加载 Alpha.4 `.aep`、
-`officialforge-1.0.0.jar`（仅用官方 Forge 54.1.6 jar + 编译期 srg jar 编译，
-编译类路径无 Aprism 垫片）以及 Alpha.2 垫片探针 `forgelive-1.0.0.jar`：
-`phase=LOADED`、`okCount=3`、`failureCount=0`、`Loaded 3, failed 0`。官方探针日志输出
-flush 前 `entries=1 itemPresent=false itemOrElse=fallback getThrewBeforeRegister=true`、
-`RegisterEvent preFlush itemPresent=false entries=1`，flush 后
-`itemPresent=true item=officialforge-item-token blockPresent=true
-block=officialforge-block-token entries=1 streamCount=1 ifPresent=true
-filterMatch=true filterMiss=false mappedLength=24
-flatMapped=OFFICIALFORGE-ITEM-TOKEN lazyMapped=officialforge-item-token-lazy
-equalsEntry=true`，并保留 Alpha.3 生命周期标记。宿主日志输出
-`Content binding: 4/4 unit(s) bound to the live registries`，以及
-`officialforge:probe_item` / `officialforge:probe_block` 的注册表读回
-（`maxStackSize=64`、`destroyTime=1.5`、`explosionResistance=6.0`）；
-forgelive 回归仍通过。单元/端到端测试共 33 项，0 跳过，0 失败。
+<!-- G   i  tH   ub@Ap r i   s   m  L  a b | Apr   i s  m  La  b@  S  tar  s  a i   l   s   C l  ov  er -->
 
-**能力边界（v26.10-Alpha.4）：** Alpha.4 证明的是**不含 Minecraft 类型参数的 raw**
-官方 `DeferredRegister` / `RegistryObject` / `ForgeRegistries` / `RegisterEvent`
-描述符，**不是**任意官方 Forge 模组兼容声明。未实现接收
-`RegistryHolder`/`ResourceKey`/`ResourceLocation` 的 `DeferredRegister` 重载、
-`makeRegistry`、`key`、`createTagKey`、`addOptionalTagDefaults`、`getRegistryKey`、
-`getRegistryName`，官方 `RegisterEvent.register(...)`/`getRegistryKey`/
-`getForgeRegistry`/`getVanillaRegistry`、官方 `IForgeRegistry` 方法以及
-`RegistryObject.getId/getKey/getHolder`。未构造真实 MC `Item`/`Block`：探针
-supplier 返回字符串 token，宿主另行绑定使用默认属性的类型化注册表条目，
-`RegistryObject.get()` 返回垫片 supplier token，而非 MC 实例。引用 Mojang 命名
-MC 类的官方字节码在混淆 1.21.4 运行时无法解析（`net.minecraft.*` 路由给父加载器）；
-SRG 成员重映射与命名→运行时重映射留待后续架构切面。既有边界同样保留：
-`enqueueWork` 同步执行并返回已完成 future；`addGenericListener` payload 过滤较粗；
+**实机证据（2026-12-23）：** 真实 Minecraft `1.21.4`（混淆客户端、
+Intermediary + 官方映射、`side=client`）配合核心 `v26.10-Alpha.2` agent 同时
+加载 Alpha.5 `.aep`、`officialforge-1.0.0.jar`（用官方 Forge 54.1.6 jar +
+编译期 srg jar 编译；现包含命名 `net/minecraft/*` 字节码引用）以及 Alpha.2
+垫片探针 `forgelive-1.0.0.jar`：`phase=LOADED`、`okCount=3`、
+`failureCount=0`、`Loaded 3, failed 0`。探针日志输出 `[officialforge] named
+item constructed class=cwm maxStack=16`、`[officialforge] named block
+constructed class=djn explosionResistance=7.5`，flush 后 `itemClass=cwm
+itemMaxStack=16 blockClass=djn blockExplosionResistance=7.5 ...
+mappedMaxStack=16 flatMapped=64 lazyMapped=17 equalsEntry=true`。宿主日志输出
+`Content binding: 4/4 unit(s) bound to the live registries`，精确实例读回
+`maxStackSize readback: 'officialforge:probe_item' = 16` 与 `block property
+readback: 'officialforge:probe_block' destroyTime=2.25
+explosionResistance=7.5`；forgelive 回归仍读回 `64` / `1.5` / `6.0`。游戏进入
+主菜单。单元/端到端测试共 33 项，0 跳过，0 失败。
+
+**能力边界（v26.10-Alpha.5）：** Alpha.5 证明的是**针对已覆盖 Minecraft 表面的
+官方命名字节码重映射，以及 `Item`/`Block` 精确实例交接**，不是任意官方 Forge
+模组兼容声明。命名重映射只解析引用 owner 上声明的成员，**不**解析继承成员
+层级；未实现 SRG 成员重映射。实机探针只覆盖 `Item`、`Block`、
+`Item.Properties`、`BlockBehaviour.Properties`、`ResourceKey`、
+`ResourceLocation`、`Registries` 及其命名 getter/setter；其他 Minecraft 命名
+类/方法、注解、泛型签名、Mixin 与任意模组控制流均不声明兼容。精确实例交接
+仅覆盖物品与方块（实体仍走合成路径）。既有官方 Forge API 边界保留：未实现
+`DeferredRegister.create(RegistryHolder/ResourceKey/ResourceLocation, ...)`、
+`createOptional`、`makeRegistry`、`key`、`createTagKey`、
+`addOptionalTagDefaults`、`getRegistryKey`、`getRegistryName`，官方
+`RegisterEvent.register(...)`/`getRegistryKey`/`getForgeRegistry`/
+`getVanillaRegistry`、官方 `IForgeRegistry` 方法以及
+`RegistryObject.getId/getKey/getHolder`；`ForgeRegistries` 字段仍为 raw
+`IForgeRegistry` 常量。既有边界同样保留：`enqueueWork` 同步执行并返回已完成
+future；`addGenericListener` payload 过滤较粗；
 `post(Event, IEventBusInvokeDispatcher)` 忽略 dispatcher；未实现 `SimpleChannel`、
 Brigadier 命令树与 TOML 配置往返；未实现 `@Mod.EventBusSubscriber`；
 `aprism-status.json` 只反映发现/加载阶段；仅 1.21.4 / Forge 54.x 完成实机验证；
 本次实机启动显式传入 `side=client`。`Missing model for variant:
 'officialforge:probe_block#'` 警告是预期的（只注册内容、未提供客户端资源）。
 完整证据摘录与边界列表见
-[docs/release-notes/forge/v26.10-Alpha.4.zh.md](docs/release-notes/forge/v26.10-Alpha.4.zh.md)。
+[docs/release-notes/forge/v26.10-Alpha.5.zh.md](docs/release-notes/forge/v26.10-Alpha.5.zh.md)。
 
-<!-- GitHub@NDBlockConnect | BlockConnect@StarsailsClover -->
 
 ## 构建与验证
+
+<!-- G   i   tH  u   b@A pr i  sm   L  ab | Apr  i s  mL  a  b  @ S  t   ar s a  i   l  s Cl o  v  e r -->
 
 每个加载器分支都是独立的 Gradle 构建。在分支根目录：
 
@@ -196,7 +217,7 @@ settings.gradle 中的 `pluginManagement.includeBuild`）。签名提交 +
 - 标签：加载器前缀，`<loader>/v26.9-Alpha.<n>`（正式次要版为
   `<loader>/v26.9`），SSH 签名。加载器前缀用于区分五个加载器分支上的
   同版本标签；版本号本身不加改变地沿用 Aprism 方案。例：
-  `forge/v26.9-Alpha.2`。当前 Forge 版本线：`v26.10-Alpha.4`（已签名
+  `forge/v26.9-Alpha.2`。当前 Forge 版本线：`v26.10-Alpha.5`（已签名
   Pre-Release；上一版本线：`v26.9-Alpha 2`）。
 - 产物：`.aep`、`checksums.txt`（SHA-256）、cosign 无密钥签名
   （`.sig` + `.bundle`）、CycloneDX SBOM；Alpha 构建以 GitHub
@@ -206,7 +227,6 @@ settings.gradle 中的 `pluginManagement.includeBuild`）。签名提交 +
   --certificate-identity-regexp https://github.com/AprismLab/AprismRefract
   --certificate-oidc-issuer https://token.actions.githubusercontent.com`。
 
-<!-- GitHub@NDBlockConnect | BlockConnect@StarsailsClover -->
 
 ## 与 Aprism 的关系
 
@@ -226,6 +246,7 @@ settings.gradle 中的 `pluginManagement.includeBuild`）。签名提交 +
   （规范分工）。
 - 版本对齐：AprismRefract `v26.<minor>-Alpha <n>` 构建时从同级 Aprism
   检出的 `gradle.properties` 动态解析 Aprism 核心对齐（动态对齐；当前
-  为 Aprism `v26.10-Alpha.1`，由 `aprismRange` `[26.0.0,28.0.0)` 覆盖）。
+  为 Aprism `v26.10-Alpha.2`，由 `aprismRange` `[26.0.0,28.0.0)` 覆盖）。
 
-<!-- GitHub@NDBlockConnect | BlockConnect@StarsailsClover -->
+<!-- G i  t  H u   b   @   A  pri s m  L ab | A   p  ri  sm L   a   b@S   ta  r   sa i   l  s   Cl o v  er -->
+
