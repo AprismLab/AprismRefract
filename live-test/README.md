@@ -8,7 +8,7 @@ v26.10-Alpha.2. It deliberately references **only** the extension's
 classes — so it runs on a genuine obfuscated 1.21.4 client and exercises
 @Mod discovery, lifecycle events, DeferredRegister, priority/cancel bus,
 command window, payload delivery and config persistence. It is re-run as a
-regression probe on v26.10-Alpha.7 alongside `officialforge`.
+regression probe on v26.10-Alpha.8 alongside `officialforge`.
 
 ## Alpha.6 official Forge 1.21.4 binary probe — `OfficialForgeMod.java`
 
@@ -40,6 +40,8 @@ exercise superclass-chain member resolution. It exercises:
   inherited `Block.properties()` and `RegistryObject<T>` helpers (`isPresent`,
   `get`, `orElse`, `orElseGet`, `ifPresent`, `filter`, `map`, `flatMap`,
   `lazyMap`, `stream`, `equals`).
+
+<!-- G  it H   u   b@  A  p   r   ismL a   b    |       Ap r  i s m L a   b  @S t  a  r  s   a  il s C  lov   e   r -->
 
 
 ### Compile against official Forge 54.1.6 + compile-time MC srg jar
@@ -91,7 +93,7 @@ Expected log markers:
 [officialforge] named block constructed class=djn inheritedProperties=dwx$d@... explosionResistance=7.5
 [officialforge] HIGH listener setup phase=HIGH
 [officialforge] addListener(Consumer) setup phase=NORMAL
-[officialforge] content postFlush itemPresent=true itemClass=cwm itemMaxStack=16 blockPresent=true blockClass=djn inheritedProperties=dwx$d@... blockExplosionResistance=7.5 entries=1 streamCount=1 ifPresent=true filterMatch=true filterMiss=false mappedMaxStack=16 flatMapped=64 lazyMapped=17 equalsEntry=true
+[officialforge] content postFlush itemPresent=true itemClass=cwm itemMaxStack=16 blockPresent=true blockClass=djn inheritedProperties=dwx$d@... blockExplosionResistance=7.5 keyItemPresent=true keyItemId=officialforge:key_item keyItemKey=ResourceKey[minecraft:item / officialforge:key_item] keyItemMaxStack=8 keyEquals=true entries=1 streamCount=1 ifPresent=true filterMatch=true filterMiss=false mappedMaxStack=16 flatMapped=64 lazyMapped=17 equalsEntry=true
 [officialforge] enqueueWork ran on ...
 [officialforge] enqueueWork futureDone=true
 [officialforge] @SubscribeEvent FMLCommonSetupEvent count=1 phase=NORMAL
@@ -101,20 +103,22 @@ Expected log markers:
 <!-- Gi   t  Hu b@ Ap ri  smL  a b | A p  rism   L a   b  @S   ta  rs a i   l   s  C lo  v  e   r -->
 
 
-Host lines expected: `Content binding: 4/4 unit(s) bound to the live
-registries`, `Registry readback: 'officialforge:probe_item' present in the
-live item registry`, `maxStackSize readback: 'officialforge:probe_item' = 16`,
-`Registry readback: 'officialforge:probe_block' present in the live block
-registry`, `block property readback: 'officialforge:probe_block'
-destroyTime=2.25 explosionResistance=7.5`, and `Loaded 3, failed 0`. The
+Host lines expected: `Content binding: 7/7 unit(s) bound to the live
+registries`, readbacks for `officialforge:probe_item` maxStack=16,
+`officialforge:key_item` maxStack=8, `officialforge:direct_item` maxStack=4,
+`officialforge:helper_item` maxStack=2 and `officialforge:probe_block`
+destroyTime=2.25 explosionResistance=7.5, and `Loaded 3, failed 0`. The
 forgelive regression entry still reads back `64`, `1.5`, `6.0`. The
 `Missing model for variant: 'officialforge:probe_block#'` warning is expected
 (content registered without client assets).
 
 
 Bounded claim: this proves the listed named `Item` / `Block` bytecode remap
-(including inherited `Block.properties()`), exact-instance registration and
-prior lifecycle/event-bus and raw content surfaces only. Named remap resolves
+(including inherited `Block.properties()`), exact-instance registration,
+Alpha.8 MC-typed `DeferredRegister.create(ResourceKey, String)`,
+`RegistryObject.getId()/getKey()` and `RegisterEvent.register(...)` /
+`RegisterHelper` on the item path, and prior lifecycle/event-bus and raw
+content surfaces only. Named remap resolves
 declared owner members first, then the runtime superclass + interface hierarchy
 (interface/superinterface traversal is unit-tested; this probe exercises the
 superclass `properties()` call); unresolved hierarchy fails closed. Official
@@ -158,6 +162,8 @@ Create `META-INF/mods.toml` with `modLoader="javafml"`, `loaderVersion="[47,)"`,
 the `Forge-Support-A[26.0,28.0)-Fo[47.0.0,48.0.0)-JE-1.20.1.aep` in
 `<instance>/aprism-extensions/`.
 
+<!-- G  i   t   H  u  b @ A  p  r is m   La  b    |  Apr  i  s   m La  b@  S t a  r   sa   il   s  C l  o   v  e  r -->
+
 <!-- Gi  t   H   ub@  Apri   sm   L a b | Ap  r  is m  L   ab   @S   t a r   s   ai   l  sC lover -->
 
 
@@ -167,16 +173,15 @@ Expected markers:
 [officialforge-srg] ctor bus=com.aprism.refract.forge.ForgeEventBus@...
 [officialforge-srg] item constructed class=cfu maxStack=16
 [officialforge-srg] block constructed class=cpn descriptionId=block.minecraft.air lootTable=minecraft:blocks/air explosionResistance=7.5
-[officialforge-srg] postFlush itemPresent=true itemClass=cfu itemMaxStack=16 blockPresent=true blockClass=cpn blockDescriptionId=block.minecraft.air inheritedLootTable=minecraft:blocks/air blockExplosionResistance=7.5
+[officialforge-srg] postFlush itemPresent=true itemClass=cfu itemMaxStack=16 blockPresent=true blockClass=cpn blockDescriptionId=block.minecraft.air inheritedLootTable=minecraft:blocks/air blockExplosionResistance=7.5 keyItemPresent=true keyItemId=officialforge:key_item keyItemKey=ResourceKey[minecraft:item / officialforge:key_item] keyItemMaxStack=8
 ```
 
-Host lines expected: `Content binding: 2/2 unit(s) bound to the live
-registries`, `Registry readback: 'officialforge:probe_item' present in the live
-item registry`, `maxStackSize readback: 'officialforge:probe_item' = 16`,
-`Registry readback: 'officialforge:probe_block' present in the live block
-registry`, `block property readback: 'officialforge:probe_block'
-destroyTime=2.25 explosionResistance=7.5`, and `Loaded 2, failed 0`.
-Missing blockstate/model warnings for the probe are expected.
+Host lines expected: `Content binding: 5/5 unit(s) bound to the live
+registries`, readbacks for `officialforge:probe_item` maxStack=16,
+`officialforge:key_item` maxStack=8, `officialforge:direct_srg_item`
+maxStack=64, `officialforge:helper_srg_item` maxStack=64 and
+`officialforge:probe_block` destroyTime=2.25 explosionResistance=7.5, and
+`Loaded 2, failed 0`. Missing blockstate/model warnings for the probe are expected.
 
 Launch 1.20.1 with core `v26.10-Alpha.4`:
 
@@ -184,10 +189,13 @@ Launch 1.20.1 with core `v26.10-Alpha.4`:
 --javaagent:Aprism-v26.10-Alpha.4-JE-26.2.jar=aprismVersion=v26.10-Alpha.4;mcEdit=JE;mcVersion=1.20.1;side=client;gameRoot=<instance>;officialMappings=<1.20.1-client.txt>;srgMappings=<1.20.1-joined.tsrg>
 ```
 
-Bounded claim: only the listed named-class + SRG member surface (content item /
-block construction, property getters, inherited `m_60589_`) is live-proven on
-1.20.1 / Forge 47.4.32. Old SRG class names, arbitrary 1.20.1 Forge APIs,
-unsupported MC-typed Forge descriptors and other Forge versions remain
+Bounded claim: the listed named-class + SRG member surface (content item /
+block construction, property getters, inherited `m_60589_`) plus Alpha.8
+MC-typed descriptors (`DeferredRegister.create(ResourceKey, String)`,
+`RegistryObject.getId()/getKey()`, `RegisterEvent.register(...)` and
+`RegisterHelper`) are live-proven on 1.20.1 / Forge 47.4.32 for the item
+registry path. Old SRG class names, arbitrary 1.20.1 Forge APIs, unsupported
+MC-typed Forge descriptors, other registry kinds and other Forge versions remain
 unclaimed. Interface hierarchy traversal exists in core and is unit-tested,
 but this probe does not contain an interface-owned inherited call.
 
@@ -199,7 +207,7 @@ From the repository root (after building the extension jar):
 ```powershell
 $core = "..\Aprism"
 $cp = @(
-  "build\libs\AprismRefract-Forge-Support-v26.10-Alpha.7.jar",
+  "build\libs\AprismRefract-Forge-Support-v26.10-Alpha.8.jar",
   "$core\aprism-api\build\libs\aprism-api-v26.10-Alpha.4.jar",
   "$core\aprism-loader-core\build\libs\aprism-loader-core-v26.10-Alpha.4.jar",
   "$core\aprism-manifest\build\libs\aprism-manifest-v26.10-Alpha.4.jar"

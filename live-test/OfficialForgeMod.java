@@ -67,6 +67,16 @@ public class OfficialForgeMod {
         return block;
     });
 
+    // Alpha.8 MC-typed descriptor probe: DeferredRegister.create(ResourceKey,
+    // String), RegistryObject.getId()/getKey() and direct RegisterEvent calls.
+    private static final DeferredRegister<Item> KEY_ITEMS = DeferredRegister.create(
+            Registries.ITEM, "officialforge");
+    private static final RegistryObject<Item> KEY_ITEM = KEY_ITEMS.register("key_item", () -> {
+        ResourceKey<Item> key = ResourceKey.create(Registries.ITEM,
+                ResourceLocation.fromNamespaceAndPath("officialforge", "key_item"));
+        return new Item(new Item.Properties().stacksTo(8).setId(key));
+    });
+
     private final IEventBus modBus;
 
     public static final class ProbeEvent extends Event {
@@ -84,6 +94,7 @@ public class OfficialForgeMod {
         this.modBus.addListener(this::onRegister);
         ITEMS.register(this.modBus);
         BLOCKS.register(this.modBus);
+        KEY_ITEMS.register(this.modBus);
         this.modBus.addListener(this::onSetupDefault);
         this.modBus.addListener(EventPriority.HIGH, this::onSetupHigh);
         this.modBus.addListener(EventPriority.LOW, true, this::onSetupLow);
@@ -110,6 +121,15 @@ public class OfficialForgeMod {
                 + PROBE_ITEM.isPresent()
                 + " itemAbsent=" + (PROBE_ITEM.orElse(null) == null)
                 + " entries=" + ITEMS.getEntries().size());
+        event.register(Registries.ITEM,
+                ResourceLocation.fromNamespaceAndPath("officialforge", "direct_item"),
+                () -> new Item(new Item.Properties().stacksTo(4).setId(
+                        ResourceKey.create(Registries.ITEM, ResourceLocation
+                                .fromNamespaceAndPath("officialforge", "direct_item")))));
+        event.register(Registries.ITEM, helper -> helper.register("helper_item",
+                new Item(new Item.Properties().stacksTo(2).setId(
+                        ResourceKey.create(Registries.ITEM, ResourceLocation
+                                .fromNamespaceAndPath("officialforge", "helper_item"))))));
     }
 
     @SubscribeEvent
@@ -131,6 +151,12 @@ public class OfficialForgeMod {
                 + " blockClass=" + block.getClass().getName()
                 + " inheritedProperties=" + block.properties()
                 + " blockExplosionResistance=" + block.getExplosionResistance()
+                + " keyItemPresent=" + KEY_ITEM.isPresent()
+                + " keyItemId=" + KEY_ITEM.getId()
+                + " keyItemKey=" + KEY_ITEM.getKey()
+                + " keyItemMaxStack=" + KEY_ITEM.get().getDefaultMaxStackSize()
+                + " keyEquals=" + KEY_ITEM.getKey().equals(ResourceKey.create(
+                        Registries.ITEM, KEY_ITEM.getId()))
                 + " entries=" + ITEMS.getEntries().size()
                 + " streamCount=" + PROBE_ITEM.stream().count()
                 + " ifPresent=" + ifPresentSeen.get()

@@ -14,6 +14,8 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.ModContainer;
+import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent;
@@ -119,8 +121,15 @@ public final class ForgeEntrypointHandler implements LoaderEntrypointHandler {
                 container.setInstance(instance);
                 BUS_MAP.put(container, bus);
                 commandsEventPosted = false;
-                bus.post(new RegisterEvent());
-                bus.post(new FMLCommonSetupEvent());
+                // Alpha.8: direct RegisterEvent.register(String, T) helpers
+                // resolve the owning mod id through the active context.
+                ModLoadingContext.enter(new ModContainer(container.getId()), bus);
+                try {
+                    bus.post(new RegisterEvent());
+                    bus.post(new FMLCommonSetupEvent());
+                } finally {
+                    ModLoadingContext.exit();
+                }
             } catch (ClassNotFoundException e) {
                 throw new RuntimeException("Failed to load Forge entrypoint for "
                         + container.getId(), e);

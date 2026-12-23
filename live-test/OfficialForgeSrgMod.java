@@ -1,5 +1,7 @@
 package officialforge;
 
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -9,6 +11,7 @@ import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegisterEvent;
 import net.minecraftforge.registries.RegistryObject;
 
 //GitHub@AprismLab | AprismLab@StarsailsClover
@@ -46,12 +49,28 @@ public class OfficialForgeSrgMod {
         return block;
     });
 
+    // Alpha.8 MC-typed descriptor probe compiled against the real 1.20.1 srg jar.
+    private static final DeferredRegister<Item> KEY_ITEMS = DeferredRegister.create(
+            Registries.f_256913_, "officialforge");
+    private static final RegistryObject<Item> KEY_ITEM = KEY_ITEMS.register("key_item",
+            () -> new Item(new Item.Properties().m_41487_(8)));
+
     public OfficialForgeSrgMod() {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
         System.out.println("[officialforge-srg] ctor bus=" + bus);
         ITEMS.register(bus);
         BLOCKS.register(bus);
+        KEY_ITEMS.register(bus);
+        bus.addListener(this::onRegister);
         bus.addListener(this::onSetup);
+    }
+
+    private void onRegister(RegisterEvent event) {
+        event.register(Registries.f_256913_,
+                new ResourceLocation("officialforge", "direct_srg_item"),
+                () -> new Item(new Item.Properties()));
+        event.register(Registries.f_256913_, helper -> helper.register("helper_srg_item",
+                new Item(new Item.Properties())));
     }
 
     private void onSetup(FMLCommonSetupEvent event) {
@@ -65,6 +84,10 @@ public class OfficialForgeSrgMod {
                 + " blockClass=" + block.getClass().getName()
                 + " blockDescriptionId=" + block.m_7705_()
                 + " inheritedLootTable=" + block.m_60589_()
-                + " blockExplosionResistance=" + block.m_7325_());
+                + " blockExplosionResistance=" + block.m_7325_()
+                + " keyItemPresent=" + KEY_ITEM.isPresent()
+                + " keyItemId=" + KEY_ITEM.getId()
+                + " keyItemKey=" + KEY_ITEM.getKey()
+                + " keyItemMaxStack=" + KEY_ITEM.get().m_41459_());
     }
 }

@@ -17,6 +17,9 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 
+import net.minecraft.core.Registry;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.EventPriority;
@@ -174,5 +177,31 @@ class ForgeOfficialApiShapeTest {
                 "comment", String[].class));
         assertNotNull(ForgeConfigSpec.Builder.class.getMethod(
                 "defineInRange", String.class, int.class, int.class, int.class));
+    }
+
+    @Test
+    void mcTypedRegistryAndRegisterEventDescriptorsMatchOfficialShape() throws Exception {
+        assertEquals(DeferredRegister.class, DeferredRegister.class.getMethod(
+                "create", ResourceKey.class, String.class).getReturnType());
+        assertEquals(DeferredRegister.class, DeferredRegister.class.getMethod(
+                "createOptional", ResourceKey.class, String.class).getReturnType());
+        assertEquals(DeferredRegister.class, DeferredRegister.class.getMethod(
+                "create", ResourceLocation.class, String.class).getReturnType());
+        assertEquals(DeferredRegister.class, DeferredRegister.class.getMethod(
+                "createOptional", ResourceLocation.class, String.class).getReturnType());
+        assertEquals(ResourceLocation.class,
+                RegistryObject.class.getMethod("getId").getReturnType());
+        assertEquals(ResourceKey.class,
+                RegistryObject.class.getMethod("getKey").getReturnType());
+        assertNotNull(RegisterEvent.class.getMethod("register",
+                ResourceKey.class, ResourceLocation.class, Supplier.class));
+        assertNotNull(RegisterEvent.class.getMethod("register",
+                ResourceKey.class, Consumer.class));
+        assertNotNull(RegisterEvent.RegisterHelper.class.getMethod(
+                "register", String.class, Object.class));
+        assertNotNull(RegisterEvent.RegisterHelper.class.getMethod(
+                "register", ResourceKey.class, Object.class));
+        assertNotNull(RegisterEvent.RegisterHelper.class.getMethod(
+                "register", ResourceLocation.class, Object.class));
     }
 }

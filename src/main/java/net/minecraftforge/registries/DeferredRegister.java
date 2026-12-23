@@ -9,14 +9,16 @@ import java.util.function.Supplier;
 import java.util.logging.Logger;
 
 import com.aprism.loader.hostinterop.AdapterReport;
-import com.aprism.refract.forge.ForgeContentProperties;
 import com.aprism.refract.forge.ForgeCoverageBridge;
 
+import net.minecraft.core.Registry;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.eventbus.api.IEventBus;
 
 //GitHub@AprismLab | AprismLab@StarsailsClover
 /**
- * Forge DeferredRegister shim (v26.10-Alpha.4).
+ * Forge DeferredRegister shim (v26.10-Alpha.8).
  *
  * <p>Entries queued with {@link #register(String, Supplier)} are flushed when
  * the {@link RegisterEvent} fires on the bus passed to {@link #register(IEventBus)}.
@@ -27,12 +29,14 @@ import net.minecraftforge.eventbus.api.IEventBus;
  * exposed by {@link RegistryObject#get()} and does not imply the host content
  * binding returned that same object instance.
  *
- * <p>Alpha.4 aligns the official binary descriptors for
- * {@code create(IForgeRegistry, String)}, {@code register(String, Supplier)},
- * {@code register(IEventBus)} and {@code getEntries()}. Overloads whose
- * signatures require Minecraft {@code ResourceKey}/ {@code ResourceLocation}/
- * {@code TagKey} types are not present in this cut (pre-26.1 obfuscated
- * runtime lacks those official class names).
+ * <p>Alpha.8 adds the official MC-typed factory descriptors
+ * {@code create(ResourceKey, String)}, {@code createOptional(ResourceKey,
+ * String)}, {@code create(ResourceLocation, String)} and
+ * {@code createOptional(ResourceLocation, String)} for the supported
+ * item/block/entity registry kinds. These shim classes are compiled against
+ * compile-only named Minecraft stubs and are remapped together with mods by
+ * the Aprism runtime remapper. Other registries map to an unsupported kind and
+ * fail closed on flush.
  *
  * @param <T> registry value type
  * @author AprismLab@StarsailsClover
@@ -41,17 +45,21 @@ public class DeferredRegister<T> {
 
     private static final Logger LOG = Logger.getLogger(DeferredRegister.class.getName());
 
-    private final IForgeRegistry<T> registry;
+    private final String registryKind;
     private final String modid;
     private final List<Entry> entries = new ArrayList<>();
     private boolean registered;
 
-    private DeferredRegister(IForgeRegistry<T> registry, String modid) {
-        this.registry = Objects.requireNonNull(registry, "registry");
+    private DeferredRegister(String registryKind, String modid) {
+        this.registryKind = Objects.requireNonNull(registryKind, "registryKind");
         this.modid = Objects.requireNonNull(modid, "modid");
         if (modid.isBlank() || !modid.matches("[a-z0-9][a-z0-9_-]*")) {
             throw new IllegalArgumentException("invalid mod id: " + modid);
         }
+    }
+
+    private DeferredRegister(IForgeRegistry<T> registry, String modid) {
+        this(Objects.requireNonNull(registry, "registry").getRegistryKind(), modid);
     }
 
     /**
@@ -65,6 +73,68 @@ public class DeferredRegister<T> {
     public static <T> DeferredRegister<T> create(IForgeRegistry<T> registry,
             String modid) {
         return new DeferredRegister<>(registry, modid);
+    }
+
+    /**
+     * Creates a deferred register from an official {@code ResourceKey}.
+     * Supported item/block/entity keys map to the host typed registries; other
+     * registry keys create a fail-closed handle whose flush refuses entries.
+     *
+     * @param registryKey target registry key
+     * @param modid       owning mod id / content namespace
+     * @param <B>         value type
+     * @return the deferred register
+     */
+    public static <B> DeferredRegister<B> create(
+            ResourceKey<? extends Registry<B>> registryKey, String modid) {
+        Objects.requireNonNull(registryKey, "registryKey");
+        @SuppressWarnings("unchecked")
+        ResourceKey<? extends Registry<?>> key =
+                (ResourceKey<? extends Registry<?>>) (ResourceKey<?>) registryKey;
+        return new DeferredRegister<>(RegistryKindSupport.kindFor(key), modid);
+    }
+
+    /**
+     * Official optional-registry factory. Known item/block/entity registries
+     * behave like {@link #create(ResourceKey, String)}; unknown/optional
+     * registries remain fail-closed at flush time.
+     *
+     * @param registryKey target registry key
+     * @param modid       owning mod id
+     * @param <B>         value type
+     * @return the deferred register
+     */
+    public static <B> DeferredRegister<B> createOptional(
+            ResourceKey<? extends Registry<B>> registryKey, String modid) {
+        return create(registryKey, modid);
+    }
+
+    /**
+     * Creates a deferred register from a registry id (for example
+     * {@code minecraft:item}).
+     *
+     * @param registryId target registry id
+     * @param modid      owning mod id
+     * @param <B>        value type
+     * @return the deferred register
+     */
+    public static <B> DeferredRegister<B> create(ResourceLocation registryId,
+            String modid) {
+        Objects.requireNonNull(registryId, "registryId");
+        return new DeferredRegister<>(RegistryKindSupport.kindFor(registryId), modid);
+    }
+
+    /**
+     * Official optional-registry factory from a registry id.
+     *
+     * @param registryId target registry id
+     * @param modid      owning mod id
+     * @param <B>        value type
+     * @return the deferred register
+     */
+    public static <B> DeferredRegister<B> createOptional(ResourceLocation registryId,
+            String modid) {
+        return create(registryId, modid);
     }
 
     /**
@@ -86,7 +156,7 @@ public class DeferredRegister<T> {
         if (!name.matches("[a-z0-9][a-z0-9_/-]*")) {
             throw new IllegalArgumentException("invalid entry name: " + name);
         }
-        RegistryObject<I> object = new RegistryObject<>(modid, name);
+        RegistryObject<I> object = new RegistryObject<>(modid, name, registryKind);
         @SuppressWarnings("unchecked")
         RegistryObject<Object> erased = (RegistryObject<Object>) (RegistryObject<?>) object;
         entries.add(new Entry(name, erased, sup));
@@ -133,22 +203,8 @@ public class DeferredRegister<T> {
                         + " supplier threw during RegisterEvent: " + failure);
                 continue;
             }
-            AdapterReport report = switch (registry.getRegistryKind()) {
-                case "item" -> ForgeCoverageBridge.registerItem(modid, entry.name,
-                        ForgeContentProperties.itemMaxStack(value, 64), value);
-                case "block" -> {
-                    float[] strength = ForgeContentProperties.blockStrength(
-                            value, 1.5f, 6.0f);
-                    yield ForgeCoverageBridge.registerBlock(modid, entry.name,
-                            strength[0], strength[1], 0, value);
-                }
-                case "entity" -> ForgeCoverageBridge.registerEntity(modid, entry.name,
-                        value == null ? "unknown" : value.getClass().getName(), true);
-                default -> new AdapterReport(List.of(), List.of(new AdapterReport.Refusal(
-                        modid + ":" + entry.name,
-                        AdapterReport.Code.CAPABILITY_UNAVAILABLE,
-                        "unsupported Forge registry kind: " + registry.getRegistryKind())));
-            };
+            AdapterReport report = RegistryKindSupport.register(
+                    registryKind, modid, entry.name, value);
             if (report.clean()) {
                 entry.object.markPresent(value);
             } else {

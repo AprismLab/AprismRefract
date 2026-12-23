@@ -40,7 +40,12 @@ import com.aprism.loader.resourcereload.ResourceReloadRegistryImpl;
 import com.aprism.refract.forge.ForgeEventBusTest.ProbeEvent;
 import com.aprism.refract.forge.test.OfficialContentRecordingMod;
 
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
 import net.minecraftforge.common.ForgeConfigSpec;
+import net.minecraftforge.fml.ModContainer;
+import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
@@ -178,6 +183,56 @@ class ForgeCoverageBridgeTest {
         assertEquals(64, gameRegistries.items().get(itemKey).orElseThrow().maxStack());
         assertEquals(1.5f, gameRegistries.blocks().get(blockKey).orElseThrow().hardness());
         assertEquals(6.0f, gameRegistries.blocks().get(blockKey).orElseThrow().resistance());
+    }
+
+    @Test
+    void mcTypedDeferredRegisterAndRegisterEventSurfaceBindIntoHostRegistries() {
+        DeferredRegister<Item> items = DeferredRegister.create(
+                Registries.ITEM, "keysurface");
+        RegistryObject<Item> item = items.register("key_item", Item::new);
+
+        ForgeEventBus bus = new ForgeEventBus();
+        items.register(bus);
+        bus.addListener(RegisterEvent.class, event -> {
+            event.register(Registries.ITEM,
+                    ResourceLocation.tryParse("keysurface:direct_item"),
+                    Item::new);
+            event.register(Registries.ITEM,
+                    helper -> helper.register("helper_item", new Item()));
+            event.register(Registries.ITEM,
+                    helper -> helper.register(
+                            ResourceLocation.tryParse("keysurface:loc_item"), new Item()));
+        });
+
+        ModLoadingContext.enter(new ModContainer("keysurface"), bus);
+        try {
+            bus.post(new RegisterEvent());
+        } finally {
+            ModLoadingContext.exit();
+        }
+
+        assertTrue(item.isPresent());
+        assertEquals("keysurface:key_item", item.getId().toString());
+        assertEquals("minecraft:item", item.getKey().registry().toString());
+        assertEquals("keysurface:key_item", item.getKey().location().toString());
+        for (String path : List.of("key_item", "direct_item", "helper_item", "loc_item")) {
+            ResourceKey expected = new ResourceKey("keysurface", path);
+            assertTrue(gameRegistries.items().contains(expected),
+                    "missing bound item " + expected);
+        }
+    }
+
+    @Test
+    void unsupportedTypedRegistryKindFailsClosed() {
+        DeferredRegister<Object> register = DeferredRegister.create(
+                ResourceLocation.tryParse("minecraft:creative_mode_tab"), "keysurface");
+        RegistryObject<Object> entry = register.register("tab_entry", Object::new);
+        ForgeEventBus bus = new ForgeEventBus();
+        register.register(bus);
+        bus.post(new RegisterEvent());
+        assertFalse(entry.isPresent());
+        assertEquals("keysurface:tab_entry", entry.getId().toString());
+        assertThrows(IllegalStateException.class, entry::getKey);
     }
 
     @Test

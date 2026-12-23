@@ -42,7 +42,7 @@ configurations {
 }
 
 group = 'com.aprism.refract'
-version = 'v26.10-Alpha.7'
+version = 'v26.10-Alpha.8'
 
 //GitHub@NDBlockConnect | BlockConnect@StarsailsClover
 
@@ -64,7 +64,27 @@ java {
     }
 }
 
+// Compile/test-only named Minecraft API stubs used to declare official Forge
+// MC-typed descriptors in shims. Never packaged: at runtime AprismClassLoader
+// applies the official/SRG remapper to extension classes too, rewriting these
+// descriptors to the running obfuscated Minecraft classes (v26.10-Alpha.8).
+sourceSets {
+    mcStubs {
+        java.srcDirs = ['src/mcstubs/java']
+    }
+}
+
+tasks.named('compileJava') {
+    dependsOn tasks.named('mcStubsClasses')
+}
+
+tasks.named('test') {
+    dependsOn tasks.named('mcStubsClasses')
+}
+
 dependencies {
+    compileOnly sourceSets.mcStubs.output
+    testImplementation sourceSets.mcStubs.output
     // compileOnly: provided by the Aprism runtime at load time, so the
     // extension jar must not bundle any of these.
     compileOnly files("${aprismLibs}/aprism-api-${aprismAlignVersion}.jar")
@@ -191,7 +211,7 @@ forgeVariants.each { variant ->
             genDir.mkdirs()
             genManifest.text = """{
   "extensionId": "forge-support",
-  "version": "26.10.0-alpha.7",
+  "version": "26.10.0-alpha.8",
   "type": "loader-support",
   "aprismRange": "[26.0.0,28.0.0)",
   "loaderKey": "Fo",
