@@ -23,7 +23,7 @@ Aprism repository.
 | `main` | shared skeleton, docs, extension SDK conventions | - | - | foundation |
 | `fabric` | Fabric | `Fa` | `fabric-mods/` | developed (migrated from Aprism) |
 | `neoforge` | NeoForge | `N` | `neoforge-mods/` | developed |
-| `forge` | Forge | `Fo` | `forge-mods/` | developed (live-validated on 1.21.4/Forge 54.x and 1.20.1/Forge 47.x with official named + SRG bytecode, MC-typed descriptors via compile stubs, and inherited member resolution in v26.10-Alpha.9) |
+| `forge` | Forge | `Fo` | `forge-mods/` | developed (live-validated on 1.21.4/Forge 54.x and 1.20.1/Forge 47.x with official named + SRG bytecode, MC-typed descriptors via compile stubs, and inherited member resolution in v26.10-Alpha.10) |
 | `quilt` | Quilt | `Q` | `quilt-mods/` | developed |
 | `liteloader` | LiteLoader | `L` | `liteloader-mods/` | developed |
 
@@ -97,7 +97,7 @@ Aprism then scans that folder during mod loading (phase 2), projects the
 loader's native manifest to an Aprism manifest, and invokes entrypoints
 through the loader's own convention via a bridge shipped with this extension.
 
-## Forge coverage (v26.10-Alpha.9)
+## Forge coverage (v26.10-Alpha.10)
 
 Forge-Support targets Forge `54.x` on Minecraft JE `1.21.4` (live-validated
 against Forge `1.21.4-54.1.6`) and Forge `47.x` on Minecraft JE `1.20.1`
@@ -146,8 +146,23 @@ against Forge `1.21.4-54.1.6`) and Forge `47.x` on Minecraft JE `1.20.1`
   annotated classes; matching subscribers are registered after mod construction
   and before RegisterEvent/setup dispatch (`Bus.MOD` -> mod bus, `Bus.FORGE` ->
   `MinecraftForge.EVENT_BUS`). `ForgeEventBus.register(Class<?>)` invokes
+
+<!-- G i t  H  ub  @ A  p r is  m L   a   b    |     A   pr  i s m   L   ab  @  St a  r sail   sCl   ov er -->
+
+<!-- G  i  t   Hu  b @A   p  r   i  s  mL   ab   |      Ap   ris   m Lab @   S  t  a  r  s   a i  ls  C   l  o  v e  r -->
+
   static `@SubscribeEvent` methods only, idempotently; non-static annotated
   methods in subscriber classes are skipped.
+- **Per-registry `RegisterEvent` stream + metadata (new in Alpha.10):**
+  `ForgeEntrypointHandler` posts one event per supported registry in order
+  `minecraft:item`, `minecraft:block`, `minecraft:entity_type`. `RegisterEvent`
+  exposes official `getRegistryKey()`, `getForgeRegistry()` and
+  `getVanillaRegistry()`; `getVanillaRegistry()` returns the live
+  `BuiltInRegistries` object via compile-only `DefaultedRegistry`/
+  `BuiltInRegistries` stubs. `DeferredRegister` flushes only on its matching
+  registry event; direct `register(...)` calls silently no-op on key mismatch
+  like official Forge. `IForgeRegistry` remains a minimal shared handle
+  (identity checks pass; official query/name methods are not yet implemented).
 - **Official named Minecraft bytecode remap + exact-instance handoff (Alpha.5,
   requires Aprism core `v26.10-Alpha.2` or newer):** `OfficialNamedRemapper`
   maps Mojang named Minecraft classes, fields, methods and descriptors to the
@@ -218,14 +233,14 @@ against Forge `1.21.4-54.1.6`) and Forge `47.x` on Minecraft JE `1.20.1`
   `DUPLICATE_ID` for closed windows and duplicate ids.
 
 
-**Live evidence (2026-12-23):**
+**Live evidence (2026-12-24):**
 
 
 - **Minecraft 1.21.4 / Forge 54.1.6:** obfuscated client with core
   `v26.10-Alpha.4` agent, Intermediary + official mappings, `side=client`,
-  Alpha.9 `.aep`, updated `officialforge-1.0.0.jar` and Alpha.2 shim probe
+  Alpha.10 `.aep`, updated `officialforge-1.0.0.jar` and Alpha.2 shim probe
   `forgelive-1.0.0.jar`: `phase=LOADED`, `okCount=3`, `failureCount=0`,
-  `forge-support` `26.10.0-alpha.9`, `Loaded 3, failed 0`. Probe logs
+  `forge-support` `26.10.0-alpha.10`, `Loaded 3, failed 0`. Probe logs
   `keyItemPresent=true keyItemId=officialforge:key_item
   keyItemKey=ResourceKey[minecraft:item / officialforge:key_item]
   keyItemMaxStack=8 keyEquals=true` plus existing named item/block and
@@ -235,11 +250,15 @@ against Forge `1.21.4-54.1.6`) and Forge `47.x` on Minecraft JE `1.20.1`
   bound to the live registries`; forgelive remains `64` / `1.5` / `6.0`; main
   menu reached (`Sound engine started`). Subscriber markers:
   `[officialforge] subscriber MOD setup phase=NORMAL` and
-  `[officialforge] subscriber FORGE commands`.
+  `[officialforge] subscriber FORGE commands`. Register-event markers:
+  `[officialforge] registerEvent key=minecraft:item forgePresent=true
+  forgeIsItems=true forgeIsBlocks=false forgeIsEntities=false
+  vanillaPresent=true vanillaClass=jl` plus matching `minecraft:block` and
+  `minecraft:entity_type` lines.
   <!-- Gi   t   H   ub   @   Ap r  i  sm  L ab | A  p r   i   sm L   ab   @S  t   a   r  s   ai   l s   C   l o  ver -->
 - **Minecraft 1.20.1 / Forge 47.4.32:** obfuscated client launched with core
   `v26.10-Alpha.4` agent, official `1.20.1-client.txt` + TSRG v2 `joined.tsrg`
-  (`srgMappings=`), `side=client`, Alpha.9 `.aep` for `[47.0.0,48.0.0)`, and
+  (`srgMappings=`), `side=client`, Alpha.10 `.aep` for `[47.0.0,48.0.0)`, and
   `officialforge-1.0.0.jar` (source `live-test/OfficialForgeSrgMod.java`,
   compiled against Forge 47.4.32 jars + real 1.20.1 srg jar): `phase=LOADED`,
   `okCount=2`, `failureCount=0`, `Loaded 2, failed 0`. Probe logs
@@ -252,26 +271,38 @@ against Forge `1.21.4-54.1.6`) and Forge `47.x` on Minecraft JE `1.20.1`
   unit(s) bound to the live registries`; main menu reached (`Sound engine
   started`). Subscriber markers: `[officialforge-srg] subscriber MOD setup
   phase=NORMAL` and `[officialforge-srg] subscriber FORGE commands`.
-- Unit/E2E suite: Forge 40 tests, 0 failures, 0 skipped; core 778 tests,
+  Register-event markers: `[officialforge-srg] registerEvent key=minecraft:item
+  forgePresent=true forgeIsItems=true forgeIsBlocks=false
+  forgeIsEntities=false vanillaPresent=true vanillaClass=gy` plus matching
+  block/entity_type lines.
+- Unit/E2E suite: Forge 41 tests, 0 failures, 0 skipped; core 778 tests,
   0 failures, 0 errors (4 skipped).
 
-**Capability boundary (v26.10-Alpha.9):** Alpha.9 proves **`@Mod.EventBusSubscriber`
-scanning/registration with static MOD and FORGE bus listener dispatch** on both
-live targets, in addition to Alpha.8's **MC-typed Forge descriptors via
-compile-only named stubs + loader extension-class remapping**
+**Capability boundary (v26.10-Alpha.10):** Alpha.10 proves **per-registry
+`RegisterEvent` dispatch with official registry-key/forge/vanilla metadata
+getters and a live vanilla `BuiltInRegistries` object** on both live targets;
+Alpha.9 proves **`@Mod.EventBusSubscriber` scanning/registration with static MOD
+and FORGE bus listener dispatch**; Alpha.8 proves **MC-typed Forge descriptors
+via compile-only named stubs + loader extension-class remapping**
 (`DeferredRegister.create/createOptional` for `ResourceKey` and
 `ResourceLocation`, `RegistryObject.getId()/getKey()`, `RegisterEvent`
 `register(ResourceKey, ResourceLocation, Supplier)` /
 `register(ResourceKey, Consumer<RegisterHelper>)` and `RegisterHelper`) for
 item/block/entity registry kinds, plus prior hierarchy, config descriptor and
 SRG surfaces — not arbitrary official Forge mod compatibility. Other registry
-kinds fail closed. Still not implemented:
-`DeferredRegister` `RegistryHolder`/TagKey forms, `makeRegistry`, `key`,
-tag-key helpers, `RegisterEvent.getRegistryKey/getForgeRegistry/
-getVanillaRegistry`, `RegistryObject.getHolder()`, MC-typed `IForgeRegistry`
-queries (`getValue/containsKey/getKey/getEntries`),
+kinds fail closed. `getForgeRegistry()` returns the non-null shared
+`ForgeRegistries` handle, but `IForgeRegistry` still lacks its official
+query/name surface (`getRegistryKey`, ResourceLocation-returning
+`getRegistryName`, `getValue/containsKey/getKey/getEntries`). Still not
+implemented: `DeferredRegister` `RegistryHolder`/TagKey forms, `makeRegistry`,
+`key`, tag-key helpers, `RegistryObject.getHolder()`,
 `BuildCreativeModeTabContentsEvent`, and full nightconfig `IConfigSpec`
 methods. Subscriber classes must use static `@SubscribeEvent` methods; empty
+
+<!-- Git H   u   b @  A p  r   i smL a   b    |     A   p ri   s m   L a b@S   t a r  s   a  il sC lov  e  r -->
+
+<!-- Gi   t   Hu b@   A p r  i  s m   L   a   b   |   Ap   r i  s  mL a b  @ S   ta   r   s a   i   l s Cl   o   v  e   r -->
+
 annotation `modid` matches the scanned mod; Dist filter applies to current side.
 Missing/unknown runtime hierarchy fails closed; SRG mapping covers TSRG v2
 member names with named classes only (no old SRG class names
@@ -283,7 +314,7 @@ reflects discovery/load only; only 1.21.4/Forge 54.x and 1.20.1/Forge 47.x are
 live-validated (the other five `.aep` files are packaging targets); both live
 launches passed `side=client`. Missing blockstate/model warnings for probe
 content are expected. See
-[docs/release-notes/forge/v26.10-Alpha.9.md](docs/release-notes/forge/v26.10-Alpha.9.md)
+[docs/release-notes/forge/v26.10-Alpha.10.md](docs/release-notes/forge/v26.10-Alpha.10.md)
 for full evidence excerpts and boundaries.
 
 <!-- G  i tHu b @   A  pr i  sm   L a   b |    A pr  i   s  m  L  a b@  St a r  s  a i   l  s   C  l o v   e  r -->
@@ -317,7 +348,7 @@ settings.gradle). Signed commits + signed tags are mandatory
   `<loader>/v26.9` for minor officials), SSH-signed. The loader prefix
   disambiguates same-version tags across the five loader branches; the version
   number itself mirrors the Aprism scheme unchanged. Example:
-  `forge/v26.9-Alpha.2`. Current Forge line: `v26.10-Alpha.9` (signed
+  `forge/v26.9-Alpha.2`. Current Forge line: `v26.10-Alpha.10` (signed
   Pre-Release; earlier line: `v26.9-Alpha 2`).
 - Artifacts: the `.aep`, `checksums.txt` (SHA-256), cosign keyless signature
   (`.sig` + `.bundle`), CycloneDX SBOM; published as GitHub Pre-Releases for

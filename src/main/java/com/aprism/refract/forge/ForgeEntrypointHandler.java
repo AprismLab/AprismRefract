@@ -31,7 +31,8 @@ import net.minecraftforge.registries.RegisterEvent;
  *
  * <p>Lifecycle mapping:
  * <ul>
- *   <li>INIT → construct {@code @Mod} class + mod-bus {@link RegisterEvent} +
+ *   <li>INIT → construct {@code @Mod} class + mod-bus {@link RegisterEvent}
+ *       stream (one per supported registry) +
  *       {@link FMLCommonSetupEvent}</li>
  *   <li>SETUP → global-bus {@link RegisterCommandsEvent} once per lifecycle +
  *       mod-bus {@link InterModEnqueueEvent}</li>
@@ -128,7 +129,7 @@ public final class ForgeEntrypointHandler implements LoaderEntrypointHandler {
                 // resolve the owning mod id through the active context.
                 ModLoadingContext.enter(new ModContainer(container.getId()), bus);
                 try {
-                    bus.post(new RegisterEvent());
+                    RegisterEvent.postForSupportedRegistries(bus);
                     bus.post(new FMLCommonSetupEvent());
                 } finally {
                     ModLoadingContext.exit();

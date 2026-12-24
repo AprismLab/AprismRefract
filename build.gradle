@@ -42,7 +42,7 @@ configurations {
 }
 
 group = 'com.aprism.refract'
-version = 'v26.10-Alpha.9'
+version = 'v26.10-Alpha.10'
 
 //GitHub@NDBlockConnect | BlockConnect@StarsailsClover
 
@@ -211,7 +211,7 @@ forgeVariants.each { variant ->
             genDir.mkdirs()
             genManifest.text = """{
   "extensionId": "forge-support",
-  "version": "26.10.0-alpha.9",
+  "version": "26.10.0-alpha.10",
   "type": "loader-support",
   "aprismRange": "[26.0.0,28.0.0)",
   "loaderKey": "Fo",

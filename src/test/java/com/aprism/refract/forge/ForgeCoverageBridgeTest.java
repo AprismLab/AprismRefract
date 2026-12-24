@@ -2,6 +2,7 @@ package com.aprism.refract.forge;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -40,6 +41,7 @@ import com.aprism.loader.resourcereload.ResourceReloadRegistryImpl;
 import com.aprism.refract.forge.ForgeEventBusTest.ProbeEvent;
 import com.aprism.refract.forge.test.OfficialContentRecordingMod;
 
+import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
@@ -121,10 +123,17 @@ class ForgeCoverageBridgeTest {
         assertFalse(item.isPresent());
         assertThrows(NullPointerException.class, item::get);
 
-        bus.post(new RegisterEvent());
+        bus.post(RegisterEvent.forRegistry(Registries.ITEM));
         assertTrue(item.isPresent());
         assertEquals("probe-item-token", item.get());
+        assertFalse(block.isPresent());
+        assertFalse(entity.isPresent());
+
+        bus.post(RegisterEvent.forRegistry(Registries.BLOCK));
         assertTrue(block.isPresent());
+        assertFalse(entity.isPresent());
+
+        bus.post(RegisterEvent.forRegistry(Registries.ENTITY_TYPE));
         assertTrue(entity.isPresent());
 
         ResourceKey itemKey = new ResourceKey("forgeprobe", "probe_item");
@@ -152,8 +161,10 @@ class ForgeCoverageBridgeTest {
         assertEquals("fallback", mod.getOrElseBeforeFlush());
         assertEquals("fallback-get", mod.getOrElseGetBeforeFlush());
 
-        bus.post(new RegisterEvent());
-        assertEquals(1, mod.getRegisterEventCount());
+        bus.post(RegisterEvent.forRegistry(Registries.ITEM));
+        bus.post(RegisterEvent.forRegistry(Registries.BLOCK));
+        bus.post(RegisterEvent.forRegistry(Registries.ENTITY_TYPE));
+        assertEquals(3, mod.getRegisterEventCount());
         assertFalse(mod.isPreFlushPresent());
         assertEquals("pre-fallback", mod.getPreFlushOrElse());
 
@@ -206,7 +217,7 @@ class ForgeCoverageBridgeTest {
 
         ModLoadingContext.enter(new ModContainer("keysurface"), bus);
         try {
-            bus.post(new RegisterEvent());
+            RegisterEvent.postForSupportedRegistries(bus);
         } finally {
             ModLoadingContext.exit();
         }
@@ -223,13 +234,49 @@ class ForgeCoverageBridgeTest {
     }
 
     @Test
+    void registerEventCarriesRegistryMetadataAndMatchesOfficialKeySemantics() {
+        RegisterEvent blockEvent = RegisterEvent.forRegistry(Registries.BLOCK);
+        assertEquals(Registries.BLOCK, blockEvent.getRegistryKey());
+        assertSame(ForgeRegistries.BLOCKS, blockEvent.getForgeRegistry());
+
+        Registry<Object> dummyVanilla = new Registry<Object>() {
+        };
+        RegisterEvent event = new RegisterEvent(Registries.ITEM,
+                ForgeRegistries.ITEMS, dummyVanilla);
+        assertEquals(Registries.ITEM, event.getRegistryKey());
+        assertSame(ForgeRegistries.ITEMS, event.getForgeRegistry());
+        assertSame(dummyVanilla, event.getVanillaRegistry());
+        assertEquals("RegisterEvent", event.toString());
+
+        AtomicInteger wrongSupplier = new AtomicInteger();
+        event.register(Registries.BLOCK,
+                ResourceLocation.tryParse("meta:wrong_item"), () -> {
+                    wrongSupplier.incrementAndGet();
+                    return null;
+                });
+        AtomicInteger wrongHelper = new AtomicInteger();
+        event.register(Registries.BLOCK, helper -> wrongHelper.incrementAndGet());
+        assertEquals(0, wrongSupplier.get());
+        assertEquals(0, wrongHelper.get());
+
+        event.register(Registries.ITEM,
+                ResourceLocation.tryParse("meta:direct_item"), Item::new);
+        event.register(Registries.ITEM, helper -> helper.register(
+                ResourceLocation.tryParse("meta:helper_item"), new Item()));
+        assertTrue(gameRegistries.items().contains(
+                new ResourceKey("meta", "direct_item")));
+        assertTrue(gameRegistries.items().contains(
+                new ResourceKey("meta", "helper_item")));
+    }
+
+    @Test
     void unsupportedTypedRegistryKindFailsClosed() {
         DeferredRegister<Object> register = DeferredRegister.create(
                 ResourceLocation.tryParse("minecraft:creative_mode_tab"), "keysurface");
         RegistryObject<Object> entry = register.register("tab_entry", Object::new);
         ForgeEventBus bus = new ForgeEventBus();
         register.register(bus);
-        bus.post(new RegisterEvent());
+        RegisterEvent.postForSupportedRegistries(bus);
         assertFalse(entry.isPresent());
         assertEquals("keysurface:tab_entry", entry.getId().toString());
         assertThrows(IllegalStateException.class, entry::getKey);

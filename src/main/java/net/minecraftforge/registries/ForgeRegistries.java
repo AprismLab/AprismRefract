@@ -18,6 +18,15 @@ public final class ForgeRegistries {
     private ForgeRegistries() {
     }
 
+    static IForgeRegistry<?> forKind(String kind) {
+        return switch (kind == null ? "" : kind) {
+            case "item" -> ITEMS;
+            case "block" -> BLOCKS;
+            case "entity" -> ENTITY_TYPES;
+            default -> null;
+        };
+    }
+
     private static final class RegistryHandle implements IForgeRegistry<Object> {
         private final String kind;
 

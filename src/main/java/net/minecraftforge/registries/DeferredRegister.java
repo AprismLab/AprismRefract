@@ -174,7 +174,16 @@ public class DeferredRegister<T> {
             return;
         }
         registered = true;
-        bus.addListener(RegisterEvent.class, event -> flush());
+        bus.addListener(RegisterEvent.class, event -> {
+            if (matches(event)) {
+                flush();
+            }
+        });
+    }
+
+    private boolean matches(RegisterEvent event) {
+        ResourceKey<?> expected = RegistryKindSupport.keyForKind(registryKind);
+        return expected != null && expected.equals(event.getRegistryKey());
     }
 
     /**

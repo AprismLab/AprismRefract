@@ -59,7 +59,7 @@ public final class ForgeRecordingMod {
 
     @SubscribeEvent
     public void onRegister(RegisterEvent event) {
-        events.add("RegisterEvent");
+        events.add("RegisterEvent:" + event.getRegistryKey().location());
     }
 
     @SubscribeEvent

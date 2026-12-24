@@ -91,8 +91,10 @@ public final class OfficialContentRecordingMod {
 
     private void onRegister(RegisterEvent event) {
         registerEventCount++;
-        preFlushPresent = probeItem.isPresent();
-        preFlushOrElse = String.valueOf(probeItem.orElse("pre-fallback"));
+        if (registerEventCount == 1) {
+            preFlushPresent = probeItem.isPresent();
+            preFlushOrElse = String.valueOf(probeItem.orElse("pre-fallback"));
+        }
     }
 
     private void onSetup(FMLCommonSetupEvent event) {

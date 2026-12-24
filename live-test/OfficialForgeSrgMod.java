@@ -68,6 +68,17 @@ public class OfficialForgeSrgMod {
     }
 
     private void onRegister(RegisterEvent event) {
+        Object forge = event.getForgeRegistry();
+        var vanilla = event.getVanillaRegistry();
+        System.out.println("[officialforge-srg] registerEvent key="
+                + event.getRegistryKey().m_135782_()
+                + " forgePresent=" + (forge != null)
+                + " forgeIsItems=" + (forge == ForgeRegistries.ITEMS)
+                + " forgeIsBlocks=" + (forge == ForgeRegistries.BLOCKS)
+                + " forgeIsEntities=" + (forge == ForgeRegistries.ENTITY_TYPES)
+                + " vanillaPresent=" + (vanilla != null)
+                + " vanillaClass=" + (vanilla == null ? "null"
+                        : vanilla.getClass().getName()));
         event.register(Registries.f_256913_,
                 new ResourceLocation("officialforge", "direct_srg_item"),
                 () -> new Item(new Item.Properties()));

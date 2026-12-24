@@ -205,6 +205,12 @@ class ForgeOfficialApiShapeTest {
                 "register", ResourceKey.class, Object.class));
         assertNotNull(RegisterEvent.RegisterHelper.class.getMethod(
                 "register", ResourceLocation.class, Object.class));
+        assertEquals(ResourceKey.class,
+                RegisterEvent.class.getMethod("getRegistryKey").getReturnType());
+        assertEquals(IForgeRegistry.class,
+                RegisterEvent.class.getMethod("getForgeRegistry").getReturnType());
+        assertEquals(Registry.class,
+                RegisterEvent.class.getMethod("getVanillaRegistry").getReturnType());
     }
 
     @Test

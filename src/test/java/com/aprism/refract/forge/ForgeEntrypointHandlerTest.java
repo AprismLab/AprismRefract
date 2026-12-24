@@ -100,7 +100,9 @@ class ForgeEntrypointHandlerTest {
         ForgeRecordingMod mod = (ForgeRecordingMod) c.getInstance();
         assertThat(mod.getEvents()).containsExactly(
                 "construct",
-                "RegisterEvent",
+                "RegisterEvent:minecraft:item",
+                "RegisterEvent:minecraft:block",
+                "RegisterEvent:minecraft:entity_type",
                 "FMLCommonSetupEvent",
                 "RegisterCommandsEvent",
                 "InterModEnqueueEvent",

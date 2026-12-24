@@ -25,7 +25,7 @@ Aprism 仓库中。
 | `main` | 共享骨架、文档、扩展 SDK 规范 | - | - | 基础 |
 | `fabric` | Fabric | `Fa` | `fabric-mods/` | 已开发（自 Aprism 迁移） |
 | `neoforge` | NeoForge | `N` | `neoforge-mods/` | 已开发 |
-| `forge` | Forge | `Fo` | `forge-mods/` | 已开发（v26.10-Alpha.9 在 1.21.4/Forge 54.x 与 1.20.1/Forge 47.x 完成官方命名+SRG 字节码、编译桩 MC 类型描述符与继承成员解析实机验证） |
+| `forge` | Forge | `Fo` | `forge-mods/` | 已开发（v26.10-Alpha.10 在 1.21.4/Forge 54.x 与 1.20.1/Forge 47.x 完成官方命名+SRG 字节码、编译桩 MC 类型描述符与继承成员解析实机验证） |
 | `quilt` | Quilt | `Q` | `quilt-mods/` | 已开发 |
 | `liteloader` | LiteLoader | `L` | `liteloader-mods/` | 已开发 |
 
@@ -94,7 +94,7 @@ Aprism 随后在模组发现阶段（phase 2）扫描该文件夹，把加载器
 为 Aprism 清单，并通过随本扩展交付的桥接器按该加载器自身的约定调用
 入口点。
 
-## Forge 覆盖（v26.10-Alpha.9）
+## Forge 覆盖（v26.10-Alpha.10）
 
 Forge-Support 面向 Minecraft JE `1.21.4` 的 Forge `54.x`（已针对 Forge
 `1.21.4-54.1.6` 完成实机验证）与 Minecraft JE `1.20.1` 的 Forge `47.x`
@@ -139,6 +139,15 @@ Forge-Support 面向 Minecraft JE `1.21.4` 的 Forge `54.x`（已针对 Forge
   RegisterEvent/setup 派发之前注册（`Bus.MOD` -> 模组总线，`Bus.FORGE` ->
   `MinecraftForge.EVENT_BUS`）。`ForgeEventBus.register(Class<?>)` 只调用静态
   `@SubscribeEvent` 方法并保持幂等；订阅者类中的非静态标注方法被跳过。
+- **按注册表 `RegisterEvent` 事件流 + 元数据（Alpha.10 新增）：**
+  `ForgeEntrypointHandler` 按顺序 `minecraft:item`、`minecraft:block`、
+  `minecraft:entity_type` 各派发一次事件。`RegisterEvent` 暴露官方
+  `getRegistryKey()`、`getForgeRegistry()` 与 `getVanillaRegistry()`；
+  `getVanillaRegistry()` 通过仅编译用 `DefaultedRegistry`/`BuiltInRegistries`
+  桩返回真实运行时 `BuiltInRegistries` 对象。`DeferredRegister` 只在匹配自身
+  注册表的事件上 flush；直接 `register(...)` 在键不匹配时像官方 Forge 一样
+  静默 no-op。`IForgeRegistry` 仍是最小共享句柄（身份比较通过；官方查询/名称
+  方法尚未实现）。
   <!-- G   i t H ub@  A p r i   s mL  ab | A   pris  mLa   b @  S   t   a   r  s a i  l   s  C l   ove r -->
 - **官方命名 Minecraft 字节码重映射 + 精确实例交接（Alpha.5 基线，Alpha.6
   继续保留；依赖 Aprism 核心 `v26.10-Alpha.2` 或更新）：** `OfficialNamedRemapper` 通过
@@ -195,14 +204,14 @@ Forge-Support 面向 Minecraft JE `1.21.4` 的 Forge `54.x`（已针对 Forge
   `DUPLICATE_ID`。
 
 
-**实机证据（2026-12-23）：**
+**实机证据（2026-12-24）：**
 
 
 - **Minecraft 1.21.4 / Forge 54.1.6：** 混淆客户端配合核心 `v26.10-Alpha.4`
-  agent、Intermediary + 官方映射、`side=client`、Alpha.9 `.aep`、更新后的
+  agent、Intermediary + 官方映射、`side=client`、Alpha.10 `.aep`、更新后的
   `officialforge-1.0.0.jar` 与 Alpha.2 垫片探针 `forgelive-1.0.0.jar`：
   `phase=LOADED`、`okCount=3`、`failureCount=0`、`forge-support`
-  `26.10.0-alpha.9`、`Loaded 3, failed 0`。探针输出包含
+  `26.10.0-alpha.10`、`Loaded 3, failed 0`。探针输出包含
   `keyItemPresent=true keyItemId=officialforge:key_item
   keyItemKey=ResourceKey[minecraft:item / officialforge:key_item]
   keyItemMaxStack=8 keyEquals=true` 以及既有命名 item/block 与继承
@@ -211,10 +220,13 @@ Forge-Support 面向 Minecraft JE `1.21.4` 的 Forge `54.x`（已针对 Forge
   `Content binding: 7/7 unit(s) bound to the live registries`；forgelive 保持
   `64` / `1.5` / `6.0`；进入主菜单（`Sound engine started`）。订阅者标记：
   `[officialforge] subscriber MOD setup phase=NORMAL` 与
-  `[officialforge] subscriber FORGE commands`。
+  `[officialforge] subscriber FORGE commands`。注册事件标记：
+  `[officialforge] registerEvent key=minecraft:item forgePresent=true
+  forgeIsItems=true forgeIsBlocks=false forgeIsEntities=false
+  vanillaPresent=true vanillaClass=jl` 及对应 block/entity_type 行。
 - **Minecraft 1.20.1 / Forge 47.4.32：** 混淆客户端配合核心
   `v26.10-Alpha.4` agent、官方 `1.20.1-client.txt` + TSRG v2 `joined.tsrg`
-  （`srgMappings=`）、`side=client`、匹配 `[47.0.0,48.0.0)` 的 Alpha.9 `.aep`
+  （`srgMappings=`）、`side=client`、匹配 `[47.0.0,48.0.0)` 的 Alpha.10 `.aep`
   以及 `officialforge-1.0.0.jar`（源码 `live-test/OfficialForgeSrgMod.java`，
   用 Forge 47.4.32 jar + 真实 1.20.1 srg jar 编译）：`phase=LOADED`、
   `okCount=2`、`failureCount=0`、`Loaded 2, failed 0`。探针输出含
@@ -225,23 +237,29 @@ Forge-Support 面向 Minecraft JE `1.21.4` 的 Forge `54.x`（已针对 Forge
   `officialforge:helper_srg_item` maxStack=64，`Content binding: 5/5 unit(s)
   bound to the live registries`；进入主菜单（`Sound engine started`）。订阅者标记：
   `[officialforge-srg] subscriber MOD setup phase=NORMAL` 与
-  `[officialforge-srg] subscriber FORGE commands`。
+  `[officialforge-srg] subscriber FORGE commands`。注册事件标记：
+  `[officialforge-srg] registerEvent key=minecraft:item forgePresent=true
+  forgeIsItems=true forgeIsBlocks=false forgeIsEntities=false
+  vanillaPresent=true vanillaClass=gy` 及对应 block/entity_type 行。
   <!-- Gi   t  H   ub   @   Apr i  s  m   L a b | Ap   r i  s   m Lab@  S   t   ar sai   l  sC  l ov  er -->
-- 单元/端到端测试：Forge 40 项，0 失败，0 跳过；核心 778 项，0 失败，
+- 单元/端到端测试：Forge 41 项，0 失败，0 跳过；核心 778 项，0 失败，
   0 错误（4 跳过）。
 
-**能力边界（v26.10-Alpha.9）：** Alpha.9 证明的是 **`@Mod.EventBusSubscriber`
-扫描/注册与静态 MOD/FORGE 总线监听派发**（两个目标实机通过），以及 Alpha.8
-的**编译期命名桩 + 加载器扩展类重映射实现的 MC 类型 Forge 描述符**
+**能力边界（v26.10-Alpha.10）：** Alpha.10 证明的是**按注册表 `RegisterEvent`
+派发、官方注册表键/Forge/原版注册表元数据 getter，以及真实原版
+`BuiltInRegistries` 对象**（两个目标实机通过）；Alpha.9 证明的是
+**`@Mod.EventBusSubscriber` 扫描/注册与静态 MOD/FORGE 总线监听派发**；Alpha.8
+证明的是**编译期命名桩 + 加载器扩展类重映射实现的 MC 类型 Forge 描述符**
 （`DeferredRegister.create/createOptional` 的 `ResourceKey`/`ResourceLocation`
 形式、`RegistryObject.getId()/getKey()`、`RegisterEvent.register(ResourceKey,
 ResourceLocation, Supplier)` / `register(ResourceKey, Consumer<RegisterHelper>)`
 与 `RegisterHelper`，仅 item/block/entity 注册表类型），以及既有层级、配置描述符
 与 SRG 表面，不是任意官方 Forge 模组兼容声明。其他 registry kind fail-closed。
-仍未实现：`DeferredRegister` 的 `RegistryHolder`/TagKey 形式、`makeRegistry`、
-`key`、tag-key 辅助、`RegisterEvent.getRegistryKey/getForgeRegistry/
-getVanillaRegistry`、`RegistryObject.getHolder()`、MC 类型 `IForgeRegistry`
-查询（`getValue/containsKey/getKey/getEntries`）、`BuildCreativeModeTabContentsEvent`
+`getForgeRegistry()` 返回非空的共享 `ForgeRegistries` 句柄，但 `IForgeRegistry`
+仍缺少官方查询/名称表面（`getRegistryKey`、返回 ResourceLocation 的
+`getRegistryName`、`getValue/containsKey/getKey/getEntries`）。仍未实现：
+`DeferredRegister` 的 `RegistryHolder`/TagKey 形式、`makeRegistry`、`key`、
+tag-key 辅助、`RegistryObject.getHolder()`、`BuildCreativeModeTabContentsEvent`
 与完整 nightconfig `IConfigSpec` 方法。订阅者类只支持静态 `@SubscribeEvent`
 方法；注解 `modid` 为空匹配当前扫描模组；Dist 过滤按当前侧生效。缺失/未知
 运行时层级 fail-closed；SRG 映射只支持命名类 + TSRG v2 成员名（不支持旧式 SRG
@@ -252,7 +270,7 @@ getVanillaRegistry`、`RegistryObject.getHolder()`、MC 类型 `IForgeRegistry`
 1.20.1/Forge 47.x 完成实机验证（其余五个 `.aep` 为打包目标）；两次实机启动均
 传入 `side=client`。探针内容缺少 blockstate/model 的警告是预期的。完整证据
 摘录与边界列表见
-[docs/release-notes/forge/v26.10-Alpha.9.zh.md](docs/release-notes/forge/v26.10-Alpha.9.zh.md)。
+[docs/release-notes/forge/v26.10-Alpha.10.zh.md](docs/release-notes/forge/v26.10-Alpha.10.zh.md)。
 
 
 ## 构建与验证
@@ -276,7 +294,7 @@ settings.gradle 中的 `pluginManagement.includeBuild`）。签名提交 +
 - 标签：加载器前缀，`<loader>/v26.9-Alpha.<n>`（正式次要版为
   `<loader>/v26.9`），SSH 签名。加载器前缀用于区分五个加载器分支上的
   同版本标签；版本号本身不加改变地沿用 Aprism 方案。例：
-  `forge/v26.9-Alpha.2`。当前 Forge 版本线：`v26.10-Alpha.9`（已签名
+  `forge/v26.9-Alpha.2`。当前 Forge 版本线：`v26.10-Alpha.10`（已签名
   Pre-Release；上一版本线：`v26.9-Alpha 2`）。
 - 产物：`.aep`、`checksums.txt`（SHA-256）、cosign 无密钥签名
   （`.sig` + `.bundle`）、CycloneDX SBOM；Alpha 构建以 GitHub
@@ -285,6 +303,8 @@ settings.gradle 中的 `pluginManagement.includeBuild`）。签名提交 +
   `cosign verify-blob <name>.aep --bundle <name>.aep.bundle
   --certificate-identity-regexp https://github.com/AprismLab/AprismRefract
   --certificate-oidc-issuer https://token.actions.githubusercontent.com`。
+
+<!-- G  i  t  Hu   b   @ A   p  r  i   s   m   Lab    |  A   p   r i  s  m   L a   b @S   t  a  r s a   ils Cl   o  v e r -->
 
 <!-- Gi t   H   ub   @   A  p r is m   L a   b   |    A   p r i  s   mL ab   @S   t  a r   sa  i   ls C   l o v e   r -->
 

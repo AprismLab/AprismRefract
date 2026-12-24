@@ -8,6 +8,7 @@ import com.aprism.refract.forge.ForgeContentProperties;
 import com.aprism.refract.forge.ForgeCoverageBridge;
 
 import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -80,6 +81,23 @@ final class RegistryKindSupport {
             case "item" -> Registries.ITEM;
             case "block" -> Registries.BLOCK;
             case "entity" -> Registries.ENTITY_TYPE;
+            default -> null;
+        };
+    }
+
+    static List<ResourceKey<? extends Registry<?>>> supportedKeys() {
+        return List.of(Registries.ITEM, Registries.BLOCK, Registries.ENTITY_TYPE);
+    }
+
+    static IForgeRegistry<?> forgeRegistryForKind(String kind) {
+        return ForgeRegistries.forKind(kind);
+    }
+
+    static Registry<?> vanillaRegistryForKind(String kind) {
+        return switch (kind == null ? "" : kind) {
+            case "item" -> BuiltInRegistries.ITEM;
+            case "block" -> BuiltInRegistries.BLOCK;
+            case "entity" -> BuiltInRegistries.ENTITY_TYPE;
             default -> null;
         };
     }

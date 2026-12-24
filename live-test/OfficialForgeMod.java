@@ -118,6 +118,17 @@ public class OfficialForgeMod {
     }
 
     private void onRegister(RegisterEvent event) {
+        Object forge = event.getForgeRegistry();
+        var vanilla = event.getVanillaRegistry();
+        System.out.println("[officialforge] registerEvent key="
+                + event.getRegistryKey().location()
+                + " forgePresent=" + (forge != null)
+                + " forgeIsItems=" + (forge == ForgeRegistries.ITEMS)
+                + " forgeIsBlocks=" + (forge == ForgeRegistries.BLOCKS)
+                + " forgeIsEntities=" + (forge == ForgeRegistries.ENTITY_TYPES)
+                + " vanillaPresent=" + (vanilla != null)
+                + " vanillaClass=" + (vanilla == null ? "null"
+                        : vanilla.getClass().getName()));
         System.out.println("[officialforge] content RegisterEvent preFlush itemPresent="
                 + PROBE_ITEM.isPresent()
                 + " itemAbsent=" + (PROBE_ITEM.orElse(null) == null)

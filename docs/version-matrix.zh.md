@@ -44,14 +44,16 @@ Fabric 仅支持 MC 1.14+。MC 1.8.9 至 1.12.2 不受 Fabric 支持；这些版
 NeoForge 于 MC 1.20.1 从 Forge 分叉。1.20.1 以下 MC 版本不受 NeoForge
 支持；请使用 Forge。
 
+<!-- G   it  H  u   b@  A  p  r i  s m   L   a  b      |       A   pr   i   s m L   ab   @ S  t  a   r sai   l s   C   l   o v  e   r -->
+
 <!-- Gi  t Hu b @  A  p   r   is m  L  a b | A p   ri s  m   La  b@  St a   r  s   a  i l   sC   l   o   ve r -->
 
 ## Forge（加载器键 `Fo`）
 
 | MC 版本 | Forge Loader 范围 | .aep 产物 |
 |---|---|---|
-| 1.21.4 | [54.0.0, 55.0.0) | `Forge-Support-A[26.0,28.0)-Fo[54.0.0,55.0.0)-JE-1.21.4.aep` — **v26.10-Alpha.9 实机验证（官方命名字节码 + 继承成员解析 + 精确实例内容探针；Forge 1.21.4-54.1.6）** |
-| 1.20.1 | [47.0.0, 48.0.0) | `Forge-Support-A[26.0,28.0)-Fo[47.0.0,48.0.0)-JE-1.20.1.aep` — **v26.10-Alpha.9 实机验证（官方 Forge 47.4.32 命名类 + SRG 成员探针，含继承 SRG 调用；核心 `srgMappings` + `officialMappings`）** |
+| 1.21.4 | [54.0.0, 55.0.0) | `Forge-Support-A[26.0,28.0)-Fo[54.0.0,55.0.0)-JE-1.21.4.aep` — **v26.10-Alpha.10 实机验证（官方命名字节码 + 继承成员解析 + 精确实例内容探针；Forge 1.21.4-54.1.6）** |
+| 1.20.1 | [47.0.0, 48.0.0) | `Forge-Support-A[26.0,28.0)-Fo[47.0.0,48.0.0)-JE-1.20.1.aep` — **v26.10-Alpha.10 实机验证（官方 Forge 47.4.32 命名类 + SRG 成员探针，含继承 SRG 调用；核心 `srgMappings` + `officialMappings`）** |
 | 1.16.5 | [36.0.0, 37.0.0) | `Forge-Support-A[26.0,28.0)-Fo[36.0.0,37.0.0)-JE-1.16.5.aep` — 仅打包目标，未实机验证 |
 | 1.12.2 | [14.23.0, 14.24.0) | `Forge-Support-A[26.0,28.0)-Fo[14.23.0,14.24.0)-JE-1.12.2.aep` — 仅打包目标，未实机验证 |
 | 1.11.2 | [13.20.0, 13.21.0) | `Forge-Support-A[26.0,28.0)-Fo[13.20.0,13.21.0)-JE-1.11.2.aep` — 仅打包目标，未实机验证 |
@@ -60,7 +62,7 @@ NeoForge 于 MC 1.20.1 从 Forge 分叉。1.20.1 以下 MC 版本不受 NeoForge
 
 
 注：Forge 没有 MC 26.x 官方构建（NeoForge 于 1.20.1 分叉），MC 26.x 用户
-应优先选择 NeoForge。v26.10-Alpha.9 中 JE 1.21.4 + Forge 54.x 与 JE 1.20.1
+应优先选择 NeoForge。v26.10-Alpha.10 中 JE 1.21.4 + Forge 54.x 与 JE 1.20.1
 + Forge 47.x 均完成实机验证（1.21.4 命名探针含继承 `Block.properties()` 解析；
 1.20.1 命名类 + TSRG v2 SRG 成员探针含继承 `m_60589_` 与精确物品/方块读回）。
 核心继承遍历覆盖父类 + 接口（接口遍历由单元测试覆盖；实机探针覆盖声明/父类
@@ -93,6 +95,8 @@ Fabric 兼容层实现 `net.fabricmc.api.ModInitializer`。
 | 1.11.2 | [1.11.0, 1.12.0) | `LiteLoader-Support-A[26.0,28.0)-L[1.11.0,1.12.0)-JE-1.11.2.aep` |
 | 1.10.2 | [1.10.0, 1.11.0) | `LiteLoader-Support-A[26.0,28.0)-L[1.10.0,1.11.0)-JE-1.10.2.aep` |
 | 1.8.9 | [1.8.0, 1.9.0) | `LiteLoader-Support-A[26.0,28.0)-L[1.8.0,1.9.0)-JE-1.8.9.aep` |
+
+<!-- G  i  tHu  b  @   A   p  r   i s   m   L  a   b     |    Ap   ri  sm  Lab  @ S t  a   r sa   i  l  sCl  o   v  e  r -->
 
 <!-- Gi  t  H ub  @  A pr   i sm   La  b    |    A  pr   i sm  L  a  b @ S   t   a  r   sai  l s C   l  o   v er -->
 
